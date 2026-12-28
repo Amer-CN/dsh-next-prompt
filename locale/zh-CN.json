@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "下一句建议",
+    "description": "在一轮对话完成后提供可编辑的后续消息。Tab 只填入草稿，不会发送。",
+    "detail": "docs/DETAIL.md"
+  }
+}
