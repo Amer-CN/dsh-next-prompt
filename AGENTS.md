@@ -1,0 +1,8 @@
+# 下一句建议开发规则
+
+- 本目录是独立插件仓库；不在容器根提交。
+- 默认关闭预测；测试不使用真实模型、真实会话或用户凭证。
+- 不自动发送、不调用输入动作 submit、不注册全局按键、不替换 composer。
+- 所有 DSH 接口以当前安装版公开协议和测试为准，静态包不用动态 runner 的 host.call。
+- 运行 `node --test`、`cargo test --manifest-path core/Cargo.toml` 和 `node scripts/build.mjs`；目标宿主验证另用 `scripts/runtime-test.cjs`。
+- 产品代码和发布产物留本目录，过程证据保留，不自动清理。
