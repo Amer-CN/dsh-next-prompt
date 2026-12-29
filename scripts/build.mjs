@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdir, copyFile, stat, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { PACKAGE } from '../src/transport.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const result = spawnSync('cargo', ['build', '--manifest-path', 'core/Cargo.toml', '--target', 'wasm32-unknown-unknown', '--release', '--offline'], { cwd: root, stdio: 'inherit' });
@@ -16,7 +17,7 @@ const stripExports = source => source
   .replaceAll('export async function ', 'async function ');
 const bundle = [
   'window.__ModuleLoader__.load({',
-  "  id: '@local/dsh-next-prompt',",
+  `  id: ${JSON.stringify(PACKAGE)},`,
   '  factory(require) {',
   "    const React = require('react');",
   stripExports(await readFile(new URL('../src/transport.js', import.meta.url), 'utf8')),

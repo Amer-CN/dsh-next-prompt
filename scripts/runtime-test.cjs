@@ -37,6 +37,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   assert.throws(() => plugin.Config({ provider: 'not-a-provider' }));
 
   const transport = await import(pathToFileURL(path.join(root, 'src/transport.js')));
+  assert.equal(transport.PACKAGE, 'dsh-next-prompt');
   const { Context } = hostRequire('@deepseek-ai/cordis');
   const { TypertRegistry } = hostRequire('@deepseek-ai/dsh-typert-registry');
   const ctx = new Context();
@@ -61,7 +62,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(clientSource, sandbox, { filename: path.join(root, 'client.js') });
-  assert.equal(loaded?.id, '@local/dsh-next-prompt');
+  assert.equal(loaded?.id, transport.PACKAGE);
   const client = loaded.factory(specifier => {
     assert.equal(specifier, 'react');
     return {};

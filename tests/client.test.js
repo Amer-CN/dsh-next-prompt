@@ -4,11 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 
-test('built Client module is a lazy DSH factory with local namespace and no global keyboard listener', async () => {
+test('built Client module is a lazy DSH factory with the public namespace and no global keyboard listener', async () => {
   const file = new URL('../client.js', import.meta.url);
   const source = await readFile(file, 'utf8').catch(() => '');
   assert.match(source, /window\.__ModuleLoader__\.load/);
-  assert.match(source, /@local\/dsh-next-prompt/);
+  assert.match(source, /\bid: ["']dsh-next-prompt["']/);
   assert.match(source, /conversation\.input\.overlay/);
   assert.match(source, /inputActions\.captureInsertion/);
   assert.match(source, /useSession/);

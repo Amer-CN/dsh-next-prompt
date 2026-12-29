@@ -1,5 +1,7 @@
 # DSH 下一句建议
 
+![Forward Cue 图标](./icon.svg)
+
 一个默认关闭的 DSH 插件：在助手完成一轮实时对话后，为当前空输入框提供最多三条可编辑的后续消息。**Tab 只填入草稿，绝不发送；Esc 隐藏建议；用户输入、宿主菜单和输入法优先。**
 
 ## 安全边界
@@ -13,7 +15,15 @@
 
 ## 安装
 
-请使用 DSH 的正规插件管理/安装流程安装此 bundle，并确认目标版本为 `0.4.0-rc.1`。本仓库的 `cordis.patch.yml` 只声明插件入口；默认配置仍保持关闭。不要把本目录直接复制进 profile，也不要把真实 API key 写入仓库。
+首个公开版本为 [`v0.1.0`](https://github.com/Amer-CN/dsh-next-prompt/releases/tag/v0.1.0)，使用 DSH `0.4.0-rc.1`。本插件分发的是 GitHub 上的 Git 源码与发布包，不通过 npm registry 发布。
+
+在 [Amer-CN 的 DSH 插件集合](https://github.com/Amer-CN/dsh-plugins) 收录后，可在 DSH 的 **插件 → 发现 → 添加索引源** 使用下列地址，然后搜索 `dsh-next-prompt` 或「下一句建议」：
+
+```text
+git+https://github.com/Amer-CN/dsh-plugins.git?path=plugin-market.json&ref=main
+```
+
+安装后插件默认关闭。仅建议功能会在你手动启用后产生额外模型请求；它会将符合条件的本轮消息短片段传给已配置的模型，费用按相应服务计费。不需要手动修改 profile 文件，也不要把真实 API key 写入仓库。
 
 ## 配置
 
@@ -26,7 +36,7 @@
 
 ## 验证
 
-纯本地回归不调用真实模型：
+纯本地回归不调用真实模型。重新构建需要 Node.js 24+、Rust 和 `wasm32-unknown-unknown` 目标；发布包已包含生成的 Client 和 WASM：
 
 ```powershell
 node scripts/build.mjs
@@ -41,10 +51,10 @@ $env:ELECTRON_RUN_AS_NODE = '1'
 & $env:DSH_NODE_EXECUTABLE scripts/runtime-test.cjs
 ```
 
-Chromium 合成测试需要显式指定本机浏览器路径：
+Chromium 合成测试需要 Python Playwright 和显式指定的 Chromium 可执行文件路径：
 
 ```powershell
-$env:NEXT_PROMPT_CHROMIUM = 'E:\ms-playwright\chromium-1228\chrome-win64\chrome.exe'
+$env:NEXT_PROMPT_CHROMIUM = '<Chromium 可执行文件路径>'
 python tests/browser.test.py
 ```
 
@@ -58,3 +68,4 @@ python tests/browser.test.py
 - `src/engine.js`、`src/budget.js`：实时 lease、并发、取消、预算与旧结果失效。
 - `src/composer.js`：当前 composer card 的局部 Tab/Esc 与输入状态 CAS。
 - `docs/DETAIL.md`：产品行为、限制和验证证据。
+- [Forward Cue 图标规范](docs/icon-guidelines.md)：彩色与单色版本、尺寸和留白。

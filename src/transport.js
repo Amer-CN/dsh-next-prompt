@@ -1,5 +1,5 @@
 /** Static, versioned Typert descriptors shared by the two plugin faces. */
-export const PACKAGE = '@local/dsh-next-prompt';
+export const PACKAGE = 'dsh-next-prompt';
 export const SERVICE = 'nextPrompt';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SID = /^[a-zA-Z0-9_~:.~-]{1,160}$/;
