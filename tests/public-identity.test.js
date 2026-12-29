@@ -40,5 +40,5 @@ test('shipped runtime and builder contain no development-only package namespace'
   for (const file of ['package.json', 'cordis.patch.yml', 'index.js', 'src/transport.js', 'scripts/build.mjs', 'scripts/runtime-test.cjs', 'client.js']) {
     assert.equal(read(file).includes(developmentName), false, file);
   }
-  assert.match(read('index.js'), /Symbol\.for\(['"]dsh-next-prompt\/root-gates['"]\)/);
+  assert.match(read('src/root-gate.js'), /Symbol\.for\(['"]dsh-next-prompt\/root-gates['"]\)/);
 });
