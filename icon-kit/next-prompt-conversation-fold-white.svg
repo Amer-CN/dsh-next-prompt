@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-labelledby="next-prompt-title" aria-describedby="next-prompt-desc">
+  <title id="next-prompt-title">Next Prompt</title>
+  <desc id="next-prompt-desc">An open reply outline leads into a draft bubble with a cutout.</desc>
+  <path fill="#FFFFFF" d="M12.5 6.75h9.75a1.75 1.75 0 0 1 0 3.5H12.5a2.25 2.25 0 0 0-2.25 2.25V18a1.75 1.75 0 0 1-3.5 0v-5.5a5.75 5.75 0 0 1 5.75-5.75Z"/>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M17 13.25h7.75A4.25 4.25 0 0 1 29 17.5v3.25A4.25 4.25 0 0 1 24.75 25h-3.8q-.55 0-.96.36l-2.9 2.9q-1.37 1.23-1.37-.6v-2.7a4.25 4.25 0 0 1-2.85-4.03V17.5A4.25 4.25 0 0 1 17 13.25ZM18.5 17.5a1.4 1.4 0 0 0 0 2.8h5.25a1.4 1.4 0 0 0 0-2.8Z"/>
+</svg>

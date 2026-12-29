@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-labelledby="title desc">
-  <title id="title">Next Prompt</title>
-  <desc id="desc">Two prompt lines lead into a forward fold.</desc>
-  <g fill="#FFFFFF">
-    <rect x="9" y="10.5" width="15" height="3.8" rx="1.9"/>
-    <rect x="9" y="19.35" width="12" height="3.8" rx="1.9"/>
-    <path d="M23.59 15.66l4.25 4.25a1.9 1.9 0 0 1 0 2.68l-4.25 4.25a1.9 1.9 0 0 1-2.68-2.68l2.91-2.91-2.91-2.91a1.9 1.9 0 0 1 2.68-2.68Z"/>
-  </g>
-</svg>
