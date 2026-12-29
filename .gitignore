@@ -1,0 +1,6 @@
+node_modules/
+core/target/
+.superpowers/
+.work/
+artifacts/
+*.log
