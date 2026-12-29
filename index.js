@@ -1,11 +1,12 @@
 import { hostRequire } from './src/runtime.js';
 import { createHostPlugin } from './src/host.js';
+import { getRootGates } from './src/root-gate.js';
 const { TypertRemoteService } = hostRequire('@deepseek-ai/dsh-typert-protocol');
 const schemastery = hostRequire('@deepseek-ai/schemastery');
 const { z } = hostRequire('zod');
 const { Context } = hostRequire('@deepseek-ai/cordis');
 // A real provider ignoring abort must also block a newly hot-reloaded instance in this process.
-const rootGates = globalThis[Symbol.for('dsh-next-prompt/root-gates')] ??= new WeakMap();
+const rootGates = getRootGates();
 export const Config = createHostPlugin({ TypertRemoteService, Schema: schemastery.default ?? schemastery, z }).Config;
 export const inject = ['typert', 'sessions', 'llm', 'storageDomain'];
 export function apply(ctx, config) {
