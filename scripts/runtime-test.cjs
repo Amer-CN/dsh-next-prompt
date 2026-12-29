@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
@@ -40,6 +41,40 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   assert.equal(transport.PACKAGE, 'dsh-next-prompt');
   const { Context } = hostRequire('@deepseek-ai/cordis');
   const { TypertRegistry } = hostRequire('@deepseek-ai/dsh-typert-registry');
+  const { Storage, UNIT_NAME_RE } = hostRequire('@deepseek-ai/dsh-storage');
+  const { JsonStorageBackend } = hostRequire('@deepseek-ai/dsh-storage-json');
+  const { DomainFacility } = hostRequire('@deepseek-ai/dsh-storage-domain');
+  const { z } = hostRequire('zod');
+  const host = await import(pathToFileURL(path.join(root, 'src/host.js')));
+  assert.equal(typeof host.createBudgetDomainSpec, 'function');
+  const budgetSpec = host.createBudgetDomainSpec(z.custom(() => true));
+  assert.equal(budgetSpec.name, 'next_prompt_budget');
+  assert.equal(budgetSpec.version, 1);
+  assert.equal(budgetSpec.layout, 'single');
+  assert.deepEqual(Object.keys(budgetSpec.tables), ['usage']);
+  assert.equal(UNIT_NAME_RE.test(budgetSpec.name), true);
+  const storageRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'dsh-next-prompt-runtime-'));
+  const storageCtx = new Context();
+  const storage = new Storage(storageCtx);
+  const backend = new JsonStorageBackend(storageRoot);
+  const unregister = storage.backend.register('json', backend);
+  const facility = new DomainFacility(storageCtx, { backend: 'json' });
+  try {
+    let domain = await facility.open(budgetSpec);
+    assert.equal(domain.table('usage').get('ledger'), undefined);
+    const savedBudget = { version: 1, days: {} };
+    await domain.table('usage').put('ledger', savedBudget);
+    assert.deepEqual(domain.table('usage').get('ledger'), savedBudget);
+    await domain.close();
+    domain = await facility.open(budgetSpec);
+    assert.deepEqual(domain.table('usage').get('ledger'), savedBudget);
+    await domain.close();
+  } finally {
+    await facility.closeAll();
+    unregister();
+    await backend.close();
+    await fs.promises.rm(storageRoot, { recursive: true, force: true });
+  }
   const ctx = new Context();
   new TypertRegistry(ctx);
   const disposer = ctx.typert.register(transport.hostContribution);
