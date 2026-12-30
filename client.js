@@ -554,6 +554,6 @@ function installNextPromptClient(ctx, React) {
   }, 'next-prompt.settings');
 }
 
-    return { inject: ['slots', 'locale', '@deepseek-ai/dsh-api-gateway'], apply(ctx) { installNextPromptClient(ctx, React); } };
+    return { inject: ['slots', 'locale', 'remote'], apply(ctx) { installNextPromptClient(ctx, React); } };
   },
 });

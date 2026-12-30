@@ -23,6 +23,8 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   const plugin = await import(pathToFileURL(path.join(root, 'index.js')));
   const packageManifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(packageManifest.name, '@amer994/dsh-next-prompt');
+  assert.equal(packageManifest.version, '0.1.6');
+  assert.ok(packageManifest.dsh.client.inject.includes('@deepseek-ai/dsh-api-gateway'));
   const { readPluginMeta } = hostRequire('@deepseek-ai/dsh-app-boot');
   const { evaluatePluginCompatibility } = hostRequire('@deepseek-ai/dsh-app-boot');
   assert.equal(evaluatePluginCompatibility(packageManifest), undefined);
@@ -115,7 +117,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     assert.equal(specifier, 'react');
     return {};
   });
-  assert.deepEqual(Array.from(client.inject), ['slots', 'locale', '@deepseek-ai/dsh-api-gateway']);
+  assert.deepEqual(Array.from(client.inject), ['slots', 'locale', 'remote']);
   assert.equal(typeof client.apply, 'function');
 
   const clientContext = new Context();
@@ -128,7 +130,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     },
     register(options, occupant) {
       registeredSlots.push({ name: options.name, key: options.key ?? options.id });
-      return occupant;
+      return () => {};
     },
   });
   clientContext.reflect.provide('locale', {
