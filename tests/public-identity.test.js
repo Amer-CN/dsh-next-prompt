@@ -12,6 +12,7 @@ test('the scoped npm package and Cordis install patch resolve one public host na
   assert.equal(pkg.name, publicName);
   assert.notEqual(pkg.private, true);
   assert.equal(pkg.publishConfig.access, 'public');
+  assert.ok(pkg.dsh.client.inject.includes('locale'));
   const target = read(pkg.dsh.bundle.patch).match(/^\s+name:\s*['"]?([^'"\s]+)['"]?\s*$/m);
   assert.equal(target?.[1], publicName);
   assert.equal(hostContribution.package, publicName);
@@ -42,6 +43,10 @@ test('the shipped Client loads and mounts the same public Typert descriptors as 
   client.apply({
     effect(run) { pending.push(run()); },
     remote: { $mount(value) { mounted = value; return () => {}; } },
+    locale: {
+      register() { return () => {}; },
+      bind() { return key => key; },
+    },
     slots: { inject() {} },
   });
   await Promise.all(pending);

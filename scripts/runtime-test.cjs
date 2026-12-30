@@ -24,6 +24,8 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   const packageManifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(packageManifest.name, '@amer994/dsh-next-prompt');
   const { readPluginMeta } = hostRequire('@deepseek-ai/dsh-app-boot');
+  const { evaluatePluginCompatibility } = hostRequire('@deepseek-ai/dsh-app-boot');
+  assert.equal(evaluatePluginCompatibility(packageManifest), undefined);
   const pluginMeta = readPluginMeta(packageManifest.name, pathToFileURL(path.join(root, 'package.json')).href);
   assert.equal(pluginMeta?.title?.en, 'Next Prompt');
   assert.equal(pluginMeta?.title?.zh, '下一句建议');
@@ -32,6 +34,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   assert.deepEqual(plugin.inject, ['typert', 'sessions', 'llm', 'storageDomain']);
   assert.equal(typeof plugin.apply, 'function');
   assert.equal(typeof plugin.Config, 'function');
+  assert.equal(plugin.Config({}).enabled.get(), false);
 
   const parsed = plugin.Config({
     enabled: true,
@@ -110,7 +113,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     assert.equal(specifier, 'react');
     return {};
   });
-  assert.deepEqual(Array.from(client.inject), ['slots', '@deepseek-ai/dsh-api-gateway']);
+  assert.deepEqual(Array.from(client.inject), ['slots', 'locale', '@deepseek-ai/dsh-api-gateway']);
   assert.equal(typeof client.apply, 'function');
 
     console.log('runtime-test: isolated entry, Config, Typert register/withdraw, and Client loader passed');
