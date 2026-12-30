@@ -19,9 +19,9 @@
 
 ## 兼容性与未实现项
 
-当前 bundle 以 DSH `0.4.0-rc.1` 的公开 Host/Client/Typert/Session/输入契约为准。它不承诺其它版本、嵌入式/hero composer 或隐藏输入区的行为；在结构、可见性或权限无法确认时静默让行。
+当前 bundle 以 DSH `^0.4.1-alpha.1` 的公开 Host/Client/Typert/Session/输入契约为准。它不承诺其它版本、嵌入式/hero composer 或隐藏输入区的行为；在结构、可见性或权限无法确认时静默让行。
 
-本交付没有真实模型调用、真实会话读取、API key smoke test、profile 安装或计费核对。Chromium 测试使用合成 DOM 和事件夹具，runtime-test 只在内存 Cordis context 中注册/撤回 Typert contribution，并在 VM 中解析 Client module-loader bundle。
+本交付没有真实模型调用、真实会话读取、API key smoke test、profile 安装或计费核对。Chromium 测试使用合成 DOM 和事件夹具；runtime-test 在隔离 Electron 中验证入口、Config、Typert 注册/撤回、真实 DSH JSON 存储领域的打开/写入/重开，并在 VM 中解析 Client module-loader bundle。
 
 ## 已验证证据
 
