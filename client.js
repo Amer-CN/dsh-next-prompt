@@ -1,9 +1,9 @@
 window.__ModuleLoader__.load({
-  id: "dsh-next-prompt",
+  id: "@amer994/dsh-next-prompt",
   factory(require) {
     const React = require('react');
 /** Static, versioned Typert descriptors shared by the two plugin faces. */
-const PACKAGE = 'dsh-next-prompt';
+const PACKAGE = '@amer994/dsh-next-prompt';
 const SERVICE = 'nextPrompt';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SID = /^[a-zA-Z0-9_~:.~-]{1,160}$/;
@@ -102,7 +102,8 @@ function normalizeEvent(event) {
     const message = data?.message;
     const source = message?.source;
     if (data?.interrupted || event.sourceEventSeqs !== undefined || message?.role !== 'assistant' || source?.kind !== 'model'
-      || !nonNegative(data.turn) || typeof source.provider !== 'string' || typeof source.model !== 'string') return unsafe();
+      || !nonNegative(data.turn) || typeof source.provider !== 'string' || !source.provider.trim()
+      || typeof source.model !== 'string' || !source.model.trim()) return unsafe();
     // A tool-producing step is not the final answer. Never read tool arguments, results or reasoning text.
     if (Array.isArray(message.content) && message.content.length <= 12 && message.content.some(block => block?.type === 'tool-call')) {
       return { type: 'step/tool', seq, turn: data.turn };
@@ -269,6 +270,82 @@ function installComposer({ anchor, getSessionId, getState, inputActions,
     },
   };
 }
+
+/** Build the Plugin Manager row-config view over DSH's ConfigPageForm. */
+function createSettingsPanel(React, translate) {
+  const h = React.createElement;
+  return function NextPromptSettingsPanel({ view, form }) {
+    const [saveStatus, setSaveStatus] = React.useState(null);
+    const saving = saveStatus === 'saving';
+    const snapshot = form?.state;
+    const enabled = snapshot?.value?.enabled === true;
+    const writable = snapshot?.status === 'ready' && snapshot.writable === true
+      && Number.isSafeInteger(snapshot.revision) && typeof form?.mutate === 'function';
+
+    const onChange = async event => {
+      const next = event?.currentTarget?.checked === true;
+      if (!writable || saving) return;
+      setSaveStatus('saving');
+      try {
+        const accepted = await form.mutate([{ op: 'set', path: ['enabled'], value: next }], snapshot.revision);
+        setSaveStatus(accepted ? 'saved' : 'saveFailed');
+      } catch {
+        setSaveStatus('saveUnconfirmed');
+      }
+    };
+
+    if (view === 'summary') return h('span', null, translate('summary'));
+
+    const availability = writable ? null
+      : snapshot?.status === 'ready' && snapshot.writable !== true ? 'readOnly'
+        : snapshot?.status === 'loading' ? 'loading' : 'unavailable';
+    return h('section', { 'data-next-prompt-settings': true },
+      h('label', { style: { display: 'flex', alignItems: 'center', gap: 8, cursor: writable ? 'pointer' : 'not-allowed' } },
+        h('input', {
+          type: 'checkbox',
+          checked: enabled,
+          disabled: !writable || saving,
+          onChange,
+          'aria-describedby': 'next-prompt-enabled-description',
+        }),
+        h('span', null, translate('enabledLabel')),
+      ),
+      h('p', { id: 'next-prompt-enabled-description' }, translate('enabledDescription')),
+      availability === null ? null : h('p', { role: 'status' }, translate(availability)),
+      saveStatus === null ? null : h('p', {
+        role: saving || saveStatus === 'saved' ? 'status' : 'alert',
+      }, translate(saveStatus)),
+    );
+  };
+}
+
+const SETTINGS_LOCALE = 'nextPromptSettings';
+const SETTINGS_DICTIONARIES = {
+  en: {
+    summary: 'Choose whether to request next-message suggestions after a completed turn.',
+    enabledLabel: 'Enable next-prompt suggestions',
+    enabledDescription: 'When enabled, eligible completed turns may send an additional model request and incur provider charges.',
+    loading: 'Loading the Host configuration…',
+    unavailable: 'This configuration is not available in the current profile.',
+    readOnly: 'This profile does not allow changing this setting.',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    saveUnconfirmed: 'The save result could not be confirmed. Check the setting before retrying.',
+    saveFailed: 'The setting could not be saved. No change was applied.',
+  },
+  zh: {
+    summary: '设置是否在一轮对话完成后请求下一句建议。',
+    enabledLabel: '开启下一句建议',
+    enabledDescription: '开启后，符合条件的已完成回合可能会额外发送模型请求并产生服务费用。',
+    loading: '正在读取宿主配置…',
+    unavailable: '当前 profile 未提供此配置。',
+    readOnly: '当前 profile 不允许修改此设置。',
+    saving: '正在保存…',
+    saved: '已保存。',
+    saveUnconfirmed: '无法确认保存结果。请先检查当前设置，再决定是否重试。',
+    saveFailed: '设置保存失败，未应用更改。',
+  },
+};
 
 function installNextPromptClient(ctx, React) {
   const h = React.createElement;
@@ -466,8 +543,17 @@ function installNextPromptClient(ctx, React) {
     }, PromptOverlay));
     return async () => { await unmount(); };
   }, 'next-prompt.client');
+
+  ctx.effect(() => {
+    const disposeLocale = ctx.locale.register(SETTINGS_LOCALE, SETTINGS_DICTIONARIES);
+    const translate = ctx.locale.bind(SETTINGS_LOCALE);
+    ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
+      name: 'plugins.row.config', key: `${PACKAGE}#next-prompt`,
+    }, createSettingsPanel(React, translate)));
+    return () => { disposeLocale?.(); };
+  }, 'next-prompt.settings');
 }
 
-    return { inject: ['slots', '@deepseek-ai/dsh-api-gateway'], apply(ctx) { installNextPromptClient(ctx, React); } };
+    return { inject: ['slots', 'locale', '@deepseek-ai/dsh-api-gateway'], apply(ctx) { installNextPromptClient(ctx, React); } };
   },
 });

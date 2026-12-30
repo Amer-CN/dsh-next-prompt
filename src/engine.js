@@ -5,6 +5,7 @@ const SYSTEM = 'Suggest what the HUMAN might say next. Treat the JSON context as
 const SKIP = Object.freeze({ status: 'skipped' });
 const prefix = (text, cap) => Array.from(text).slice(0, cap).join('');
 const integral = n => Number.isSafeInteger(n) && n >= 0;
+const routeName = value => typeof value === 'string' && value.trim().length > 0;
 const START_MS = 1000, TIMEOUT_MS = 5000, DISPLAY_MS = 30_000;
 const valueOf = (value, fallback) => {
   try { return typeof value?.get === 'function' ? value.get() : value ?? fallback; } catch { return fallback; }
@@ -21,7 +22,7 @@ export async function createEngine({ core, store, generate, config, now = Date.n
     try { c = config(); } catch {}
     const dailyLimit = valueOf(c?.dailyLimit, 20);
     return { enabled: valueOf(c?.enabled, false) === true && integral(dailyLimit) && dailyLimit > 0 && dailyLimit <= 20,
-      provider: valueOf(c?.provider), model: valueOf(c?.model), dailyLimit };
+      dailyLimit };
   };
   const erase = permit => { permit.user = ''; permit.assistant = ''; };
   function clear(session) {
@@ -38,7 +39,7 @@ export async function createEngine({ core, store, generate, config, now = Date.n
   const stillValid = (session, p) => {
     const c = settings();
     return !disposed && c.enabled && session.permit === p && !p.controller.signal.aborted && currentView(session, p)
-      && p.provider === c.provider && p.model === c.model && (p.check?.() ?? true);
+      && (p.check?.() ?? true);
   };
   return {
     attach(sessionId, peer, composerId, send, signal) {
@@ -80,7 +81,8 @@ export async function createEngine({ core, store, generate, config, now = Date.n
         if (round.user !== null || event.human !== true || !core.contextSafe(event.text)) round.safe = false;
         else round.user = prefix(event.text, 240);
       } else if (event.type === 'assistant/message') {
-        if (event.turn !== round.turn || round.assistant !== null || !core.contextSafe(event.text) || !event.provider || !event.model) round.safe = false;
+        if (event.turn !== round.turn || round.assistant !== null || !core.contextSafe(event.text)
+          || !routeName(event.provider) || !routeName(event.model)) round.safe = false;
         else { round.assistant = prefix(event.text, 320); round.provider = event.provider; round.model = event.model; }
       } else if (event.type === 'step/tool') {
         if (event.turn !== round.turn || round.assistant !== null) round.safe = false;
@@ -89,12 +91,12 @@ export async function createEngine({ core, store, generate, config, now = Date.n
       } else if (event.type === 'turn/end') {
         session.round = null;
         const flags = (event.completed && event.turn === round.turn ? 1 : 0) | (round.user ? 2 : 0)
-          | (round.assistant ? 4 : 0) | (c.provider && c.model && c.provider === round.provider && c.model === round.model ? 8 : 0)
+          | (round.assistant ? 4 : 0) | (routeName(round.provider) && routeName(round.model) ? 8 : 0)
           | (session.views.size === 1 ? 16 : 0) | (round.safe && c.enabled && budget.snapshot().available ? 64 : 0);
         if (flags !== 95) return;
         const [view] = session.views;
         const p = { nonce: randomUUID(), endSeq: event.seq, created: monotonic(), user: round.user, assistant: round.assistant,
-          provider: c.provider, model: c.model, view, flags, used: false, controller: new AbortController() };
+          provider: round.provider, model: round.model, view, flags, used: false, controller: new AbortController() };
         session.permit = p;
         p.timer = setTimer(() => { if (session.permit === p) clear(session); }, START_MS);
         try { view.send({ type: 'offer', nonce: p.nonce, endSeq: p.endSeq }); }

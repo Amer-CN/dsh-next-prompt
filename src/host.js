@@ -4,16 +4,14 @@ import { emptyBudget, validateBudget } from './budget.js';
 import { loadCore } from './wasm.js';
 
 const number = n => Number.isSafeInteger(n) && n >= 0;
-export const routeAllowed = (provider, model) => provider === 'deepseek-official'
-  && ['deepseek-flash', 'deepseek-v4-pro'].includes(model);
+export const routeAllowed = (provider, model) => typeof provider === 'string' && provider.trim().length > 0
+  && typeof model === 'string' && model.trim().length > 0;
 const configValue = (value, fallback) => {
   try { return typeof value?.get === 'function' ? value.get() : value ?? fallback; } catch { return fallback; }
 };
 export function readConfig(config) {
   return {
     enabled: configValue(config?.enabled, false),
-    provider: configValue(config?.provider, 'deepseek-official'),
-    model: configValue(config?.model, 'deepseek-flash'),
     dailyLimit: configValue(config?.dailyLimit, 20),
   };
 }
@@ -66,9 +64,7 @@ export function createGenerator(llm) {
 export function createHostPlugin({ TypertRemoteService, Schema, z, gate }) {
   const Config = Schema.object({
     enabled: Schema.boolean().default(false).volatile().description('开启下一句建议（会产生额外模型请求）'),
-    provider: Schema.const('deepseek-official').default('deepseek-official').volatile().description('首版仅支持官方 DeepSeek API-key 路由'),
-    model: Schema.union([Schema.const('deepseek-flash'), Schema.const('deepseek-v4-pro')]).default('deepseek-flash').volatile().description('预测模型（须与当前会话同 provider）'),
-    dailyLimit: Schema.number().step(1).min(1).max(20).default(20).volatile().description('每日额外调用上限（UTC）'),
+    dailyLimit: Schema.number().step(1).min(1).max(20).default(20).volatile().description('每日额外调用上限（UTC）；使用刚完成回合的模型'),
   });
   return { Config, inject: ['typert', 'sessions', 'llm', 'storageDomain'],
     async apply(ctx, config) {

@@ -8,7 +8,7 @@ test('built Client module is a lazy DSH factory with the public namespace and no
   const file = new URL('../client.js', import.meta.url);
   const source = await readFile(file, 'utf8').catch(() => '');
   assert.match(source, /window\.__ModuleLoader__\.load/);
-  assert.match(source, /\bid: ["']dsh-next-prompt["']/);
+  assert.match(source, /\bid: ["']@amer994\/dsh-next-prompt["']/);
   assert.match(source, /conversation\.input\.overlay/);
   assert.match(source, /inputActions\.captureInsertion/);
   assert.match(source, /useSession/);
@@ -60,19 +60,42 @@ test('Client overlay calls hook props during render, not from effect callbacks',
     useEffect(effect) { if (!rendering) throw Error('hook outside render'); pending.push(effect); },
   };
   const client = loaded.factory(specifier => { assert.equal(specifier, 'react'); return react; });
-  let effectPromise;
+  const effects = [];
   let component;
+  let configRegistration;
+  let registrationKey;
+  let settingsLocale;
   const ctx = {
     remote: { $mount: async () => async () => {} },
-    slots: {
-      inject(_name, factory) { component = factory(); },
-      register(_options, occupant) { return occupant; },
+    locale: {
+      register(namespace, dictionaries) { settingsLocale = { namespace, dictionaries }; return () => {}; },
+      bind() { return key => key; },
     },
-    effect(effect) { effectPromise = Promise.resolve().then(effect); return effectPromise; },
+    slots: {
+      inject(name, factory) {
+        const occupant = factory();
+        if (name === 'conversation.input.overlay') component = occupant;
+        if (name === 'plugins.row.config') configRegistration = occupant;
+      },
+      register(options, occupant) {
+        if (options.name === 'plugins.row.config') registrationKey = options.key;
+        return occupant;
+      },
+    },
+    effect(effect) { const pending = Promise.resolve().then(effect); effects.push(pending); return pending; },
   };
   client.apply(ctx);
-  await effectPromise;
+  await Promise.all(effects);
   assert.equal(typeof component, 'function');
+  assert.equal(typeof configRegistration, 'function');
+  assert.equal(registrationKey, '@amer994/dsh-next-prompt#next-prompt');
+  assert.equal(settingsLocale.namespace, 'nextPromptSettings');
+  assert.equal(settingsLocale.dictionaries.zh.enabledLabel, '开启下一句建议');
+  assert.equal(settingsLocale.dictionaries.zh.saved, '已保存。');
+  assert.match(settingsLocale.dictionaries.zh.saveUnconfirmed, /无法确认/);
+  assert.equal(settingsLocale.dictionaries.en.enabledLabel, 'Enable next-prompt suggestions');
+  assert.equal(settingsLocale.dictionaries.en.saved, 'Saved.');
+  assert.match(settingsLocale.dictionaries.en.saveUnconfirmed, /could not be confirmed/);
   rendering = true;
   component({
     sessionId: 'session-a',

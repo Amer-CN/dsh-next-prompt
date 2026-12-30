@@ -21,9 +21,24 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
 
   (async () => {
   const plugin = await import(pathToFileURL(path.join(root, 'index.js')));
+  const packageManifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(packageManifest.name, '@amer994/dsh-next-prompt');
+  const { readPluginMeta } = hostRequire('@deepseek-ai/dsh-app-boot');
+  const { evaluatePluginCompatibility } = hostRequire('@deepseek-ai/dsh-app-boot');
+  assert.equal(evaluatePluginCompatibility(packageManifest), undefined);
+  const pluginMeta = readPluginMeta(packageManifest.name, pathToFileURL(path.join(root, 'package.json')).href);
+  assert.equal(pluginMeta?.title?.en, 'Next Prompt');
+  assert.equal(pluginMeta?.title?.zh, '下一句建议');
+  assert.equal(pluginMeta?.title?.['zh-cn'], '下一句建议');
+  assert.equal(pluginMeta?.error, undefined);
   assert.deepEqual(plugin.inject, ['typert', 'sessions', 'llm', 'storageDomain']);
   assert.equal(typeof plugin.apply, 'function');
   assert.equal(typeof plugin.Config, 'function');
+  const defaults = plugin.Config({});
+  assert.equal(defaults.enabled.get(), false);
+  assert.equal(defaults.dailyLimit.get(), 20);
+  assert.equal(defaults.provider, undefined);
+  assert.equal(defaults.model, undefined);
 
   const parsed = plugin.Config({
     enabled: true,
@@ -32,13 +47,11 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     dailyLimit: 7,
   });
   assert.equal(parsed.enabled.get(), true);
-  assert.equal(parsed.provider.get(), 'deepseek-official');
-  assert.equal(parsed.model.get(), 'deepseek-flash');
   assert.equal(parsed.dailyLimit.get(), 7);
-  assert.throws(() => plugin.Config({ provider: 'not-a-provider' }));
+  assert.doesNotThrow(() => plugin.Config({ provider: 'legacy-provider', model: 'legacy-model' }));
 
   const transport = await import(pathToFileURL(path.join(root, 'src/transport.js')));
-  assert.equal(transport.PACKAGE, 'dsh-next-prompt');
+  assert.equal(transport.PACKAGE, '@amer994/dsh-next-prompt');
   const { Context } = hostRequire('@deepseek-ai/cordis');
   const { TypertRegistry } = hostRequire('@deepseek-ai/dsh-typert-registry');
   const { Storage, UNIT_NAME_RE } = hostRequire('@deepseek-ai/dsh-storage');
@@ -102,7 +115,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     assert.equal(specifier, 'react');
     return {};
   });
-  assert.deepEqual(Array.from(client.inject), ['slots', '@deepseek-ai/dsh-api-gateway']);
+  assert.deepEqual(Array.from(client.inject), ['slots', 'locale', '@deepseek-ai/dsh-api-gateway']);
   assert.equal(typeof client.apply, 'function');
 
     console.log('runtime-test: isolated entry, Config, Typert register/withdraw, and Client loader passed');

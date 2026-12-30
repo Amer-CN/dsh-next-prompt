@@ -28,6 +28,15 @@ test('turn normalizer reads only bounded plain text and distinct live event fact
   assert.equal(normalizeEvent({ ...user, sourceEventSeqs: [1] }).human, false);
   const assistant = { seq: 4, type: 'assistant/message', data: { turn: 1, message: { role: 'assistant', source: { kind: 'model', provider: 'test', model: 'm' }, content: [{ type: 'reasoning', text: 'private' }, { type: 'text', text: '改动完成' }] } } };
   assert.deepEqual(normalizeEvent(assistant), { type: 'assistant/message', seq: 4, turn: 1, text: '改动完成', provider: 'test', model: 'm' });
+  for (const route of [
+    { provider: '', model: 'm' }, { provider: '  ', model: 'm' }, { provider: 'test', model: '' },
+    { provider: 'test', model: '   ' }, { provider: 4, model: 'm' }, { provider: 'test', model: 4 },
+    { provider: undefined, model: 'm' }, { provider: 'test', model: undefined },
+  ]) {
+    const malformed = { ...assistant, data: { ...assistant.data,
+      message: { ...assistant.data.message, source: { ...assistant.data.message.source, ...route } } } };
+    assert.equal(normalizeEvent(malformed)?.type, 'unsafe', JSON.stringify(route));
+  }
   assert.equal(normalizeEvent({ ...assistant, data: { ...assistant.data, interrupted: true } }).type, 'unsafe');
   assert.equal(normalizeEvent({ seq: 6, type: 'tool/call', data: { turn: 1, name: 'search' } }).type, 'unsafe');
   assert.equal(normalizeEvent({ seq: 7, type: 'tool/result', data: { turn: 1, result: 'private' } }).type, 'unsafe');

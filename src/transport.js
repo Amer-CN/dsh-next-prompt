@@ -1,5 +1,5 @@
 /** Static, versioned Typert descriptors shared by the two plugin faces. */
-export const PACKAGE = 'dsh-next-prompt';
+export const PACKAGE = '@amer994/dsh-next-prompt';
 export const SERVICE = 'nextPrompt';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SID = /^[a-zA-Z0-9_~:.~-]{1,160}$/;
@@ -98,7 +98,8 @@ export function normalizeEvent(event) {
     const message = data?.message;
     const source = message?.source;
     if (data?.interrupted || event.sourceEventSeqs !== undefined || message?.role !== 'assistant' || source?.kind !== 'model'
-      || !nonNegative(data.turn) || typeof source.provider !== 'string' || typeof source.model !== 'string') return unsafe();
+      || !nonNegative(data.turn) || typeof source.provider !== 'string' || !source.provider.trim()
+      || typeof source.model !== 'string' || !source.model.trim()) return unsafe();
     // A tool-producing step is not the final answer. Never read tool arguments, results or reasoning text.
     if (Array.isArray(message.content) && message.content.length <= 12 && message.content.some(block => block?.type === 'tool-call')) {
       return { type: 'step/tool', seq, turn: data.turn };
