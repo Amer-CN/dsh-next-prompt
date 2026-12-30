@@ -19,11 +19,11 @@ async function setup(extra = {}) {
   const received = [];
   const view = engine.attach('session-a', 'peer-a', 'composer-a', value => received.push(value));
   let seq = 0, turn = 0;
-  const finish = () => {
+  const finish = (route = sample) => {
     turn++;
     engine.observe('session-a', { type: 'turn/start', seq: ++seq, turn });
     engine.observe('session-a', { type: 'user/message', seq: ++seq, text: sample.user, human: true });
-    engine.observe('session-a', { type: 'assistant/message', seq: ++seq, turn, text: sample.assistant, provider: sample.provider, model: sample.model });
+    engine.observe('session-a', { type: 'assistant/message', seq: ++seq, turn, text: sample.assistant, provider: route.provider, model: route.model });
     engine.observe('session-a', { type: 'turn/end', seq: ++seq, turn, completed: true });
     const offer = received.findLast(x => x.type === 'offer');
     return offer && { ...offer, composerId: 'composer-a', draftRev: 0 };
@@ -43,6 +43,28 @@ test('one live completed turn dispatches once and returns editable plain candida
   s.engine.dispose();
 });
 
+test('engine inherits the exact provider and model from each completed assistant turn', async () => {
+  const generated = [];
+  const s = await setup({
+    config: () => ({ enabled: true, provider: 'deepseek-official', model: 'deepseek-flash', dailyLimit: 20 }),
+    generate: async options => {
+      generated.push({ provider: options.provider, model: options.model });
+      return { text: '["继续检查回归结果"]', complete: true };
+    },
+  });
+  const routeA = { provider: 'custom-provider-a', model: 'model-a' };
+  const offerA = s.finish(routeA);
+  assert.ok(offerA);
+  assert.equal((await s.engine.start('session-a', 'peer-a', offerA)).status, 'ok');
+
+  const routeB = { provider: 'custom-provider-b', model: 'model-b' };
+  const offerB = s.finish(routeB);
+  assert.ok(offerB);
+  assert.equal((await s.engine.start('session-a', 'peer-a', offerB)).status, 'ok');
+  assert.deepEqual(generated, [routeA, routeB]);
+  await s.engine.dispose();
+});
+
 test('expired, foreign-peer, conflicting view, and disposed permits cannot dispatch', async () => {
   for (const kind of ['expired', 'foreign', 'conflict', 'dispose', 'invalidate']) {
     const s = await setup();
@@ -58,12 +80,12 @@ test('expired, foreign-peer, conflicting view, and disposed permits cannot dispa
   }
 });
 
-test('historic, failed, incomplete, untrusted, sensitive and mismatched-provider rounds offer nothing', async () => {
-  for (const kind of ['history', 'failed', 'missing', 'untrusted', 'sensitive', 'provider']) {
+test('historic, failed, incomplete, untrusted and sensitive rounds offer nothing', async () => {
+  for (const kind of ['history', 'failed', 'missing', 'untrusted', 'sensitive']) {
     const s = await setup();
     if (kind !== 'history') s.engine.observe('session-a', { type: 'turn/start', seq: 1, turn: 1 });
     s.engine.observe('session-a', { type: 'user/message', seq: 2, text: kind === 'sensitive' ? 'api_key=private' : sample.user, human: kind !== 'untrusted' });
-    if (kind !== 'missing') s.engine.observe('session-a', { type: 'assistant/message', seq: 4, turn: 1, text: sample.assistant, provider: kind === 'provider' ? 'other' : 'test', model: 'small' });
+    if (kind !== 'missing') s.engine.observe('session-a', { type: 'assistant/message', seq: 4, turn: 1, text: sample.assistant, provider: 'test', model: 'small' });
     s.engine.observe('session-a', { type: 'turn/end', seq: 5, turn: 1, completed: kind !== 'failed' });
     assert.equal(s.received.some(x => x.type === 'offer'), false, kind);
     assert.equal(s.calls(), 0);
@@ -157,21 +179,12 @@ test('timed out uncooperative provider keeps the real in-flight gate across engi
   } finally { clearTimeout(keepAlive); }
 });
 
-test('foreign composer, wrong end sequence, duplicated live event and configuration change cannot dispatch', async () => {
-  for (const type of ['composer', 'end', 'peer', 'revision', 'check', 'model']) {
+test('foreign composer, wrong end sequence, peer, revision and liveness check cannot dispatch', async () => {
+  for (const type of ['composer', 'end', 'peer', 'revision', 'check']) {
     const s = await setup();
     const permit = s.finish();
-    const receivedBefore = s.received.length;
     const invalid = { ...permit, ...(type === 'composer' ? { composerId: 'other' } : type === 'end' ? { endSeq: 0 } : type === 'revision' ? { draftRev: -1 } : {}) };
     const p = type === 'peer' ? {} : 'peer-a';
-    if (type === 'model') s.engine.observe('session-a', { type: 'turn/start', seq: 6, turn: 2 });
-    if (type === 'model') {
-      s.engine.observe('session-a', { type: 'user/message', seq: 7, text: sample.user, human: true });
-      s.engine.observe('session-a', { type: 'assistant/message', seq: 8, turn: 2, text: sample.assistant, provider: 'test', model: 'other' });
-      s.engine.observe('session-a', { type: 'turn/end', seq: 9, turn: 2, completed: true });
-    }
-    const target = type === 'model' ? s.received.slice(receivedBefore).findLast(x => x.type === 'offer') : permit;
-    if (type === 'model') assert.equal(target, undefined);
     assert.equal((await s.engine.start('session-a', p, invalid, undefined, () => type !== 'check')).status, 'skipped');
     assert.equal(s.calls(), 0);
     await s.engine.dispose();

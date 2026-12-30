@@ -98,7 +98,8 @@ export function normalizeEvent(event) {
     const message = data?.message;
     const source = message?.source;
     if (data?.interrupted || event.sourceEventSeqs !== undefined || message?.role !== 'assistant' || source?.kind !== 'model'
-      || !nonNegative(data.turn) || typeof source.provider !== 'string' || typeof source.model !== 'string') return unsafe();
+      || !nonNegative(data.turn) || typeof source.provider !== 'string' || !source.provider.trim()
+      || typeof source.model !== 'string' || !source.model.trim()) return unsafe();
     // A tool-producing step is not the final answer. Never read tool arguments, results or reasoning text.
     if (Array.isArray(message.content) && message.content.length <= 12 && message.content.some(block => block?.type === 'tool-call')) {
       return { type: 'step/tool', seq, turn: data.turn };
