@@ -15,7 +15,7 @@
 
 ## 安装
 
-当前公开版本为 [`v0.1.3`](https://github.com/Amer-CN/dsh-next-prompt/releases/tag/v0.1.3)，使用 DSH `0.4.0-rc.1`。本插件分发的是 GitHub 上的 Git 源码与发布包，不通过 npm registry 发布。
+当前公开版本为 [`v0.1.4`](https://github.com/Amer-CN/dsh-next-prompt/releases/tag/v0.1.4)，兼容 DSH `^0.4.1-alpha.1`。本插件分发的是 GitHub 上的 Git 源码与发布包，不通过 npm registry 发布。
 
 在 [Amer-CN 的 DSH 插件集合](https://github.com/Amer-CN/dsh-plugins) 收录后，可在 DSH 的 **插件 → 发现 → 添加索引源** 使用下列地址，然后搜索 `dsh-next-prompt` 或「下一句建议」：
 
