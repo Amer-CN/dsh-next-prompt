@@ -46,7 +46,13 @@ test('settings page reflects default-off and writes enabled with the ConfigForm 
     revision: 17,
   }]);
   tree = Component({ view: 'page', form: { ...form, state: { ...form.state, value: { enabled: true }, revision: 18 } } });
-  assert.equal(find(tree, node => node.type === 'input').props.checked, true);
+  const enabledInput = find(tree, node => node.type === 'input');
+  assert.equal(enabledInput.props.checked, true);
+  await enabledInput.props.onChange({ currentTarget: { checked: false } });
+  assert.deepEqual(calls[1], {
+    ops: [{ op: 'set', path: ['enabled'], value: false }],
+    revision: 18,
+  });
 });
 
 test('settings page disables writes when the Host ConfigForm is read-only', async () => {
@@ -63,6 +69,17 @@ test('settings page disables writes when the Host ConfigForm is read-only', asyn
   assert.equal(calls, 0);
 });
 
+test('settings page explains why an absent Host ConfigForm cannot be edited', () => {
+  const { React, render } = createReactHarness();
+  const Component = render(createSettingsPanel(React, key => key));
+  for (const form of [undefined, { state: { status: 'future-state', writable: true }, mutate() {} },
+    { state: { status: 'ready', writable: true }, mutate() {} }]) {
+    const tree = Component({ view: 'page', form });
+    assert.equal(find(tree, node => node.type === 'input').props.disabled, true);
+    assert.equal(find(tree, node => node.props.role === 'status')?.children[0], 'unavailable');
+  }
+});
+
 test('settings page reports a rejected ConfigForm write', async () => {
   const { React, render } = createReactHarness();
   const form = {
@@ -75,6 +92,19 @@ test('settings page reports a rejected ConfigForm write', async () => {
   await input.props.onChange({ currentTarget: { checked: true } });
   tree = Component({ view: 'page', form });
   assert.equal(find(tree, node => node.props.role === 'alert')?.children[0], 'saveFailed');
+});
+
+test('settings page says the outcome is unconfirmed when the write response is lost', async () => {
+  const { React, render } = createReactHarness();
+  const form = {
+    state: { status: 'ready', value: { enabled: false }, revision: 6, writable: true },
+    async mutate() { throw new Error('connection lost before the response'); },
+  };
+  const Component = render(createSettingsPanel(React, key => key));
+  const input = find(Component({ view: 'page', form }), node => node.type === 'input');
+  await input.props.onChange({ currentTarget: { checked: true } });
+  const tree = Component({ view: 'page', form });
+  assert.equal(find(tree, node => node.props.role === 'alert')?.children[0], 'saveUnconfirmed');
 });
 
 test('settings page confirms a ConfigForm write that the Host accepts', async () => {

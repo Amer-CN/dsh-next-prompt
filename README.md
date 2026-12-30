@@ -15,15 +15,15 @@
 
 ## 安装
 
-当前公开版本为 [`v0.1.4`](https://github.com/Amer-CN/dsh-next-prompt/releases/tag/v0.1.4)，兼容 DSH `^0.4.1-alpha.1`。本插件分发的是 GitHub 上的 Git 源码与发布包，不通过 npm registry 发布。
+从 `0.1.5` 起使用 scoped npm 包 `@amer994/dsh-next-prompt`，兼容 DSH `^0.4.1-alpha.1`。版本发布后，在 DSH 的 **插件 → 安装插件** 输入 `@amer994/dsh-next-prompt@0.1.5`。同名 npm 安装使用 DSH 原生的版本检查；旧 Git 版（如 [`v0.1.4`](https://github.com/Amer-CN/dsh-next-prompt/releases/tag/v0.1.4)）及其历史仍保留。如需迁移，先确认 npm 版可用，再通过插件管理器切换，避免同时启用两个版本。
 
-在 [Amer-CN 的 DSH 插件集合](https://github.com/Amer-CN/dsh-plugins) 收录后，可在 DSH 的 **插件 → 发现 → 添加索引源** 使用下列地址，然后搜索 `dsh-next-prompt` 或「下一句建议」：
+在 [Amer-CN 的 DSH 插件集合](https://github.com/Amer-CN/dsh-plugins) 收录 npm 版后，也可在 DSH 的 **插件 → 发现 → 添加索引源** 使用下列地址，然后搜索 `@amer994/dsh-next-prompt` 或「下一句建议」：
 
 ```text
-git+https://github.com/Amer-CN/dsh-plugins.git?path=plugin-market.json&ref=main
+https://raw.githubusercontent.com/Amer-CN/dsh-plugins/main/plugin-market.json
 ```
 
-安装后插件默认关闭。仅建议功能会在你手动启用后产生额外模型请求；它会将符合条件的本轮消息短片段传给已配置的模型，费用按相应服务计费。不需要手动修改 profile 文件，也不要把真实 API key 写入仓库。
+安装后建议功能默认关闭。要开启它，请在 DSH 插件管理器打开“下一句建议”行的配置页，勾选「开启下一句建议」。设置由 DSH 保存到该行的配置；插件处于运行状态并不代表建议已开启。开启后，插件可能把符合条件的本轮消息短片段传给已配置的模型，费用按相应服务计费。不需要手动修改 profile 文件，也不要把真实 API key 写入仓库。
 
 ## 配置
 

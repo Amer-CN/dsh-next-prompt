@@ -11,7 +11,7 @@
 
 ## 隔离与费用控制
 
-- 默认关闭；配置字段通过 DSH volatile getter 读取。
+- 默认关闭；只有在插件管理器中打开本插件行的配置页并显式勾选「开启下一句建议」，才会启用建议。保存沿用 DSH 的当前配置档和修订检查；运行状态与功能开关独立。
 - 只接受 `provider: deepseek-official`，模型 allowlist 为 `deepseek-flash`、`deepseek-v4-pro`。
 - `prepareCall` 通过模型 capability callback 选择 `reasoningEffort: off`，并再次断言解析后的 route/model/off/256；不传工具、不读取主会话历史、不使用 Agent retry executor。
 - 每个 UTC 日仅保存最多 30 天的数值聚合；预留串行化，持久化失败 fail closed，取消不退回已预留次数。
@@ -19,13 +19,13 @@
 
 ## 兼容性与未实现项
 
-当前 bundle 以 DSH `^0.4.1-alpha.1` 的公开 Host/Client/Typert/Session/输入契约为准。它不承诺其它版本、嵌入式/hero composer 或隐藏输入区的行为；在结构、可见性或权限无法确认时静默让行。
+`0.1.5` 以 `@amer994/dsh-next-prompt` 的 npm 安装身份对接 DSH 的原生版本检查。当前 bundle 以 DSH `^0.4.1-alpha.1` 的公开 Host/Client/Typert/Session/输入契约为准。它不承诺其它版本、嵌入式/hero composer 或隐藏输入区的行为；在结构、可见性或权限无法确认时静默让行。
 
 本交付没有真实模型调用、真实会话读取、API key smoke test、profile 安装或计费核对。Chromium 测试使用合成 DOM 和事件夹具；runtime-test 在隔离 Electron 中验证入口、Config、Typert 注册/撤回、真实 DSH JSON 存储领域的打开/写入/重开，并在 VM 中解析 Client module-loader bundle。
 
 ## 已验证证据
 
 - Rust 原生测试与 wasm32 构建。
-- Node 确定性测试：WASM、engine/budget、Host route guard、Typert descriptors、事件 normalizer、Client bundle 静态约束。
+- Node 确定性测试：WASM、engine/budget、Host route guard、Typert descriptors、事件 normalizer、Client bundle 静态约束与配置页保存流程。
 - Chromium 合成测试：Tab 不发送、Esc、菜单优先、IME、空白/引用/附件、插入失败、重复编辑器、过期建议和 A→B→A。
-- 安装版 Electron Node：入口导出、Config schema、Host contribution 的实际注册/撤回、Client bundle 的 module-loader 解析。
+- 安装版 Electron Node：兼容范围、`en` / `zh` / `zh-CN` 标题解析、默认关闭、Host contribution 的实际注册/撤回、Client bundle 的 module-loader 解析。

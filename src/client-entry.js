@@ -9,6 +9,7 @@ const SETTINGS_DICTIONARIES = {
     readOnly: 'This profile does not allow changing this setting.',
     saving: 'Saving…',
     saved: 'Saved.',
+    saveUnconfirmed: 'The save result could not be confirmed. Check the setting before retrying.',
     saveFailed: 'The setting could not be saved. No change was applied.',
   },
   zh: {
@@ -20,6 +21,7 @@ const SETTINGS_DICTIONARIES = {
     readOnly: '当前 profile 不允许修改此设置。',
     saving: '正在保存…',
     saved: '已保存。',
+    saveUnconfirmed: '无法确认保存结果。请先检查当前设置，再决定是否重试。',
     saveFailed: '设置保存失败，未应用更改。',
   },
 };

@@ -2,9 +2,8 @@
 export function createSettingsPanel(React, translate) {
   const h = React.createElement;
   return function NextPromptSettingsPanel({ view, form }) {
-    const [saving, setSaving] = React.useState(false);
-    const [failed, setFailed] = React.useState(false);
-    const [saved, setSaved] = React.useState(false);
+    const [saveStatus, setSaveStatus] = React.useState(null);
+    const saving = saveStatus === 'saving';
     const snapshot = form?.state;
     const enabled = snapshot?.value?.enabled === true;
     const writable = snapshot?.status === 'ready' && snapshot.writable === true
@@ -13,24 +12,20 @@ export function createSettingsPanel(React, translate) {
     const onChange = async event => {
       const next = event?.currentTarget?.checked === true;
       if (!writable || saving) return;
-      setSaving(true);
-      setFailed(false);
-      setSaved(false);
+      setSaveStatus('saving');
       try {
-        if (!await form.mutate([{ op: 'set', path: ['enabled'], value: next }], snapshot.revision)) setFailed(true);
-        else setSaved(true);
+        const accepted = await form.mutate([{ op: 'set', path: ['enabled'], value: next }], snapshot.revision);
+        setSaveStatus(accepted ? 'saved' : 'saveFailed');
       } catch {
-        setFailed(true);
-      } finally {
-        setSaving(false);
+        setSaveStatus('saveUnconfirmed');
       }
     };
 
     if (view === 'summary') return h('span', null, translate('summary'));
 
-    const status = snapshot?.status === 'loading' ? translate('loading')
-      : snapshot?.status === 'unavailable' ? translate('unavailable')
-        : snapshot?.status === 'ready' && snapshot.writable !== true ? translate('readOnly') : null;
+    const availability = writable ? null
+      : snapshot?.status === 'ready' && snapshot.writable !== true ? 'readOnly'
+        : snapshot?.status === 'loading' ? 'loading' : 'unavailable';
     return h('section', { 'data-next-prompt-settings': true },
       h('label', { style: { display: 'flex', alignItems: 'center', gap: 8, cursor: writable ? 'pointer' : 'not-allowed' } },
         h('input', {
@@ -43,10 +38,10 @@ export function createSettingsPanel(React, translate) {
         h('span', null, translate('enabledLabel')),
       ),
       h('p', { id: 'next-prompt-enabled-description' }, translate('enabledDescription')),
-      saving ? h('p', { role: 'status' }, translate('saving')) : null,
-      status === null ? null : h('p', { role: 'status' }, status),
-      saved ? h('p', { role: 'status' }, translate('saved')) : null,
-      failed ? h('p', { role: 'alert' }, translate('saveFailed')) : null,
+      availability === null ? null : h('p', { role: 'status' }, translate(availability)),
+      saveStatus === null ? null : h('p', {
+        role: saving || saveStatus === 'saved' ? 'status' : 'alert',
+      }, translate(saveStatus)),
     );
   };
 }

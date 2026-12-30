@@ -92,8 +92,10 @@ test('Client overlay calls hook props during render, not from effect callbacks',
   assert.equal(settingsLocale.namespace, 'nextPromptSettings');
   assert.equal(settingsLocale.dictionaries.zh.enabledLabel, '开启下一句建议');
   assert.equal(settingsLocale.dictionaries.zh.saved, '已保存。');
+  assert.match(settingsLocale.dictionaries.zh.saveUnconfirmed, /无法确认/);
   assert.equal(settingsLocale.dictionaries.en.enabledLabel, 'Enable next-prompt suggestions');
   assert.equal(settingsLocale.dictionaries.en.saved, 'Saved.');
+  assert.match(settingsLocale.dictionaries.en.saveUnconfirmed, /could not be confirmed/);
   rendering = true;
   component({
     sessionId: 'session-a',

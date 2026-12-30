@@ -10,6 +10,7 @@ const publicName = '@amer994/dsh-next-prompt';
 test('the scoped npm package and Cordis install patch resolve one public host name', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.name, publicName);
+  assert.equal(pkg.version, '0.1.5');
   assert.notEqual(pkg.private, true);
   assert.equal(pkg.publishConfig.access, 'public');
   assert.ok(pkg.dsh.client.inject.includes('locale'));
@@ -58,7 +59,7 @@ test('the shipped Client loads and mounts the same public Typert descriptors as 
 });
 
 test('shipped runtime and builder contain no development-only package namespace', () => {
-  const developmentName = `@local/${publicName}`;
+  const developmentName = '@local/dsh-next-prompt';
   for (const file of ['package.json', 'cordis.patch.yml', 'index.js', 'src/transport.js', 'scripts/build.mjs', 'scripts/runtime-test.cjs', 'client.js']) {
     assert.equal(read(file).includes(developmentName), false, file);
   }
