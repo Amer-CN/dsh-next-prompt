@@ -5,14 +5,31 @@ import { runInNewContext } from 'node:vm';
 import { hostContribution } from '../src/transport.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const publicName = 'dsh-next-prompt';
+const publicName = '@amer994/dsh-next-prompt';
 
-test('the Git package and Cordis install patch resolve the public host name', () => {
+test('the scoped npm package and Cordis install patch resolve one public host name', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.name, publicName);
   assert.notEqual(pkg.private, true);
+  assert.equal(pkg.publishConfig.access, 'public');
   const target = read(pkg.dsh.bundle.patch).match(/^\s+name:\s*['"]?([^'"\s]+)['"]?\s*$/m);
   assert.equal(target?.[1], publicName);
+  assert.equal(hostContribution.package, publicName);
+  assert.ok(hostContribution.invocations.every(item => item.id.startsWith(`${publicName}#nextPrompt/`)));
+  assert.match(read('client.js'), new RegExp(`id: ["']${publicName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`));
+  assert.match(read('src/root-gate.js'), /Symbol\.for\(['"]dsh-next-prompt\/root-gates['"]\)/);
+});
+
+test('the built-in Chinese metadata uses the DSH zh locale id', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const zh = JSON.parse(read('locale/zh.json'));
+  const zhCN = JSON.parse(read('locale/zh-CN.json'));
+  assert.equal(zh.meta.title, '下一句建议');
+  assert.equal(typeof zh.meta.description, 'string');
+  assert.equal(zh.meta.detail, 'docs/DETAIL.md');
+  assert.equal(zhCN.meta.title, '下一句建议');
+  assert.equal(pkg.exports['./locale/*.json'], './locale/*.json');
+  assert.ok(pkg.files.includes('locale/*.json'));
 });
 
 test('the shipped Client loads and mounts the same public Typert descriptors as the Host', async () => {

@@ -8,7 +8,7 @@ test('built Client module is a lazy DSH factory with the public namespace and no
   const file = new URL('../client.js', import.meta.url);
   const source = await readFile(file, 'utf8').catch(() => '');
   assert.match(source, /window\.__ModuleLoader__\.load/);
-  assert.match(source, /\bid: ["']dsh-next-prompt["']/);
+  assert.match(source, /\bid: ["']@amer994\/dsh-next-prompt["']/);
   assert.match(source, /conversation\.input\.overlay/);
   assert.match(source, /inputActions\.captureInsertion/);
   assert.match(source, /useSession/);

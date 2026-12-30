@@ -1,5 +1,5 @@
 {
-  "name": "dsh-next-prompt",
+  "name": "@amer994/dsh-next-prompt",
   "version": "0.1.4",
   "description": "下一句建议：空输入框的安全后续草稿，Tab 填入但不发送。",
   "type": "module",
@@ -7,6 +7,7 @@
   "author": "Amer-CN",
   "homepage": "https://github.com/Amer-CN/dsh-next-prompt",
   "repository": { "type": "git", "url": "git+https://github.com/Amer-CN/dsh-next-prompt.git" },
+  "publishConfig": { "access": "public" },
   "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "next-prompt", "composer"],
   "icon": "./icon.svg",
   "engines": { "dsh": "^0.4.1-alpha.1", "node": ">=24" },

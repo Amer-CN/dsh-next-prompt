@@ -21,6 +21,14 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
 
   (async () => {
   const plugin = await import(pathToFileURL(path.join(root, 'index.js')));
+  const packageManifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(packageManifest.name, '@amer994/dsh-next-prompt');
+  const { readPluginMeta } = hostRequire('@deepseek-ai/dsh-app-boot');
+  const pluginMeta = readPluginMeta(packageManifest.name, pathToFileURL(path.join(root, 'package.json')).href);
+  assert.equal(pluginMeta?.title?.en, 'Next Prompt');
+  assert.equal(pluginMeta?.title?.zh, '下一句建议');
+  assert.equal(pluginMeta?.title?.['zh-cn'], '下一句建议');
+  assert.equal(pluginMeta?.error, undefined);
   assert.deepEqual(plugin.inject, ['typert', 'sessions', 'llm', 'storageDomain']);
   assert.equal(typeof plugin.apply, 'function');
   assert.equal(typeof plugin.Config, 'function');
@@ -38,7 +46,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   assert.throws(() => plugin.Config({ provider: 'not-a-provider' }));
 
   const transport = await import(pathToFileURL(path.join(root, 'src/transport.js')));
-  assert.equal(transport.PACKAGE, 'dsh-next-prompt');
+  assert.equal(transport.PACKAGE, '@amer994/dsh-next-prompt');
   const { Context } = hostRequire('@deepseek-ai/cordis');
   const { TypertRegistry } = hostRequire('@deepseek-ai/dsh-typert-registry');
   const { Storage, UNIT_NAME_RE } = hostRequire('@deepseek-ai/dsh-storage');

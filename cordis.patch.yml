@@ -1,5 +1,5 @@
 - insert:
     - id: next-prompt
-      name: dsh-next-prompt
+      name: '@amer994/dsh-next-prompt'
       config:
         enabled: false
