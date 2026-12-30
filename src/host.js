@@ -18,6 +18,11 @@ export function readConfig(config) {
   };
 }
 
+export function createBudgetDomainSpec(budgetSchema) {
+  return { name: 'next_prompt_budget', version: 1, layout: 'single',
+    tables: { usage: { valueSchema: budgetSchema } } };
+}
+
 /** Direct one-shot LLM call: independent of Agent retries, tools and session history. */
 export function createGenerator(llm) {
   return async ({ provider, model, messages, maxTokens, signal }) => {
@@ -75,8 +80,7 @@ export function createHostPlugin({ TypertRemoteService, Schema, z, gate }) {
       const budgetSchema = z.custom(value => { try { validateBudget(value); return true; } catch { return false; } });
       // DomainFacility enforces one open handle per name. Combined with the serialized engine
       // ledger, this prevents a second plugin instance from overwriting the same reservations.
-      const domain = await ctx.storageDomain.open({ name: 'next-prompt-budget', version: 1,
-        layout: 'single', tables: { usage: { valueSchema: budgetSchema } } });
+      const domain = await ctx.storageDomain.open(createBudgetDomainSpec(budgetSchema));
       ctx.effect(() => async () => {
         lifetime.abort();
         for (const queue of streams) queue.close();

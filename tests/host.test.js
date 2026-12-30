@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const host = await import('../src/host.js').catch(() => null);
+const runtime = await import('../src/runtime.js');
 
 test('single direct model stream has no tools or history and rejects reasoning/tool/incomplete streams', async () => {
   assert.ok(host, 'Host adapter not implemented');
@@ -44,4 +48,18 @@ test('volatile Host config fields expose their live values through one safe read
   assert.ok(host, 'Host adapter not implemented');
   const config = { enabled: { get: () => true }, provider: { get: () => 'deepseek-official' }, model: { get: () => 'deepseek-flash' }, dailyLimit: { get: () => 7 } };
   assert.deepEqual(host.readConfig(config), { enabled: true, provider: 'deepseek-official', model: 'deepseek-flash', dailyLimit: 7 });
+});
+
+test('host dependency anchor falls back to the Desktop Host installation argument', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-next-prompt-anchor-'));
+  const anchor = join(root, 'node_modules', '@deepseek-ai', 'dsh', 'package.json');
+  try {
+    await writeFile(join(root, 'package.json'), '{}', 'utf8');
+    await mkdir(join(root, 'node_modules', '@deepseek-ai', 'dsh'), { recursive: true });
+    await writeFile(anchor, '{}', 'utf8');
+    assert.equal(runtime.resolveHostPackageAnchor({}, ['electron', 'desktop-host', root]), anchor);
+    assert.equal(runtime.resolveHostPackageAnchor({ DSH_INSTALL_DIR: root }, ['electron', 'desktop-host', 'ignored']), join(root, 'package.json'));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
