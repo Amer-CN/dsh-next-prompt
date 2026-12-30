@@ -12,7 +12,7 @@
 ## 隔离与费用控制
 
 - 默认关闭；只有在插件管理器中打开本插件行的配置页并显式勾选「开启下一句建议」，才会启用建议。保存沿用 DSH 的当前配置档和修订检查；运行状态与功能开关独立。
-- 只接受 `provider: deepseek-official`，模型 allowlist 为 `deepseek-flash`、`deepseek-v4-pro`。
+- 严格继承刚完成 assistant 回合的 provider/model；不使用单独的模型覆盖，也不回退到别的 route。缺少路由或模型能力时 fail closed。
 - `prepareCall` 通过模型 capability callback 选择 `reasoningEffort: off`，并再次断言解析后的 route/model/off/256；不传工具、不读取主会话历史、不使用 Agent retry executor。
 - 每个 UTC 日仅保存最多 30 天的数值聚合；预留串行化，持久化失败 fail closed，取消不退回已预留次数。
 - Host 只接受 owner Peer 的调用，并将 session、composer、nonce、结束序号和 draft revision 绑定在 lease 中。

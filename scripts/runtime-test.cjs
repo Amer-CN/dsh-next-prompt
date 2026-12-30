@@ -34,7 +34,11 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   assert.deepEqual(plugin.inject, ['typert', 'sessions', 'llm', 'storageDomain']);
   assert.equal(typeof plugin.apply, 'function');
   assert.equal(typeof plugin.Config, 'function');
-  assert.equal(plugin.Config({}).enabled.get(), false);
+  const defaults = plugin.Config({});
+  assert.equal(defaults.enabled.get(), false);
+  assert.equal(defaults.dailyLimit.get(), 20);
+  assert.equal(defaults.provider, undefined);
+  assert.equal(defaults.model, undefined);
 
   const parsed = plugin.Config({
     enabled: true,
@@ -43,10 +47,8 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     dailyLimit: 7,
   });
   assert.equal(parsed.enabled.get(), true);
-  assert.equal(parsed.provider.get(), 'deepseek-official');
-  assert.equal(parsed.model.get(), 'deepseek-flash');
   assert.equal(parsed.dailyLimit.get(), 7);
-  assert.throws(() => plugin.Config({ provider: 'not-a-provider' }));
+  assert.doesNotThrow(() => plugin.Config({ provider: 'legacy-provider', model: 'legacy-model' }));
 
   const transport = await import(pathToFileURL(path.join(root, 'src/transport.js')));
   assert.equal(transport.PACKAGE, '@amer994/dsh-next-prompt');

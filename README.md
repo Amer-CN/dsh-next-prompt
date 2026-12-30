@@ -8,7 +8,7 @@
 
 - 安装后 `enabled` 默认是 `false`，不会自动产生模型请求。
 - 只观察当前已连接的实时 session 事件，不读取历史文件、主会话全文或其它窗口的草稿。
-- 只允许 `deepseek-official`，模型为 `deepseek-flash` 或 `deepseek-v4-pro`；建议模型必须与刚完成回合的 provider/model 一致。请求固定 `reasoningEffort: off`、`maxTokens: 256`，不带工具，不走 Agent retry executor。
+- 建议请求严格继承刚完成助手回合的 provider/model，不提供单独模型覆盖；只有 DSH 能解析该精确路由且模型支持 `reasoningEffort: off` 时才请求，否则跳过，不回退其他模型。请求上限为 `maxTokens: 256`，不带工具，不走 Agent retry executor。
 - 一次正常完成回合最多派发一次，单实例一次并发；启动许可 1 秒、生成超时 5 秒、建议 30 秒失效，每个 UTC 日最多 20 次。
 - 预算持久化只包含 UTC 日桶和数值统计，不保存建议正文、会话标识或用户凭证。
 - 不注册 `window`/`document` 全局键盘监听，不调用 `submit()`，不替换原生 composer。
@@ -30,9 +30,9 @@ https://raw.githubusercontent.com/Amer-CN/dsh-plugins/main/plugin-market.json
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
 | `enabled` | `false` | 是否允许额外的下一句请求 |
-| `provider` | `deepseek-official` | 首版固定官方 API-key 路由 |
-| `model` | `deepseek-flash` | 可选 `deepseek-flash` / `deepseek-v4-pro` |
 | `dailyLimit` | `20` | UTC 日额外调用上限，范围 1–20 |
+
+建议使用刚完成对话回合的模型和 provider。模型能力不满足安全调用要求时会静默跳过；若启用建议，额外请求费用由该回合所用服务计费。
 
 ## 验证
 
