@@ -24,7 +24,7 @@ const bundle = [
   stripExports(await readFile(new URL('../src/composer.js', import.meta.url), 'utf8')),
   stripExports(await readFile(new URL('../src/settings-panel.js', import.meta.url), 'utf8')),
   await readFile(new URL('../src/client-entry.js', import.meta.url), 'utf8'),
-  '    return { inject: [\'slots\', \'locale\', \'@deepseek-ai/dsh-api-gateway\'], apply(ctx) { installNextPromptClient(ctx, React); } };',
+  '    return { inject: [\'slots\', \'locale\', \'remote\'], apply(ctx) { installNextPromptClient(ctx, React); } };',
   '  },',
   '});',
 ].join('\n');

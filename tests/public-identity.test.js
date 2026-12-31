@@ -10,7 +10,7 @@ const publicName = '@amer994/dsh-next-prompt';
 test('the scoped npm package and Cordis install patch resolve one public host name', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.name, publicName);
-  assert.equal(pkg.version, '0.1.5');
+  assert.equal(pkg.version, '0.1.6');
   assert.notEqual(pkg.private, true);
   assert.equal(pkg.publishConfig.access, 'public');
   assert.ok(pkg.dsh.client.inject.includes('locale'));

@@ -23,6 +23,8 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   const plugin = await import(pathToFileURL(path.join(root, 'index.js')));
   const packageManifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(packageManifest.name, '@amer994/dsh-next-prompt');
+  assert.equal(packageManifest.version, '0.1.6');
+  assert.ok(packageManifest.dsh.client.inject.includes('@deepseek-ai/dsh-api-gateway'));
   const { readPluginMeta } = hostRequire('@deepseek-ai/dsh-app-boot');
   const { evaluatePluginCompatibility } = hostRequire('@deepseek-ai/dsh-app-boot');
   assert.equal(evaluatePluginCompatibility(packageManifest), undefined);
@@ -115,10 +117,52 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     assert.equal(specifier, 'react');
     return {};
   });
-  assert.deepEqual(Array.from(client.inject), ['slots', 'locale', '@deepseek-ai/dsh-api-gateway']);
+  assert.deepEqual(Array.from(client.inject), ['slots', 'locale', 'remote']);
   assert.equal(typeof client.apply, 'function');
 
-    console.log('runtime-test: isolated entry, Config, Typert register/withdraw, and Client loader passed');
+  const clientContext = new Context();
+  const registeredSlots = [];
+  const mountedContributions = [];
+  clientContext.reflect.provide('slots', {
+    inject(name, create) {
+      const unregister = create();
+      return async () => { if (typeof unregister === 'function') await unregister(); };
+    },
+    register(options, occupant) {
+      registeredSlots.push({ name: options.name, key: options.key ?? options.id });
+      return () => {};
+    },
+  });
+  clientContext.reflect.provide('locale', {
+    register(_namespace, dictionaries) {
+      assert.equal(dictionaries.zh.enabledLabel, '开启下一句建议');
+      return () => {};
+    },
+    bind() { return key => key; },
+  });
+  clientContext.reflect.provide('remote', {
+    async $mount(contribution) {
+      assert.equal(contribution.package, packageManifest.name);
+      mountedContributions.push(contribution);
+      return async () => {};
+    },
+  });
+  const clientFiber = clientContext.plugin(client);
+  try {
+    for (let attempt = 0; attempt < 40 && clientFiber.state !== 2 && clientFiber.state !== 3; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    assert.equal(clientFiber.state, 2, 'the Client fibre activates when DSH supplies its documented remote service');
+    assert.equal(mountedContributions.length, 1);
+    assert.deepEqual(registeredSlots.sort((left, right) => left.name.localeCompare(right.name)), [
+      { name: 'conversation.input.overlay', key: 'next-prompt' },
+      { name: 'plugins.row.config', key: `${packageManifest.name}#next-prompt` },
+    ]);
+  } finally {
+    await clientFiber.dispose();
+  }
+
+    console.log('runtime-test: isolated entry, Config, Typert, Client loader and actual Cordis service activation passed');
   })().catch(error => {
     console.error(error);
     process.exitCode = 1;
