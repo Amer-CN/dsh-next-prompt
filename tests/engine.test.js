@@ -14,7 +14,7 @@ async function setup(extra = {}) {
   const store = { read: async () => saved, write: async value => { saved = structuredClone(value); } };
   const engine = await source.createEngine({ core, store, now: () => time,
     monotonic: () => time,
-    config: () => ({ enabled: true, provider: 'test', model: 'small', dailyLimit: 20 }),
+    config: () => ({ dailyLimit: 20 }),
     generate: async () => { calls++; return { text: '["把这次改动跑一遍回归测试"]', complete: true }; }, ...extra });
   const received = [];
   const view = engine.attach('session-a', 'peer-a', 'composer-a', value => received.push(value));
@@ -43,10 +43,50 @@ test('one live completed turn dispatches once and returns editable plain candida
   s.engine.dispose();
 });
 
+test('active engine ignores legacy enabled values', async t => {
+  for (const config of [
+    { dailyLimit: 20 },
+    { enabled: false, dailyLimit: 20 },
+    { enabled: true, dailyLimit: 20 },
+  ]) {
+    await t.test(JSON.stringify(config), async () => {
+      const generated = [];
+      const s = await setup({ config: () => config, generate: async ({ provider, model }) => {
+        generated.push({ provider, model });
+        return { text: '["继续检查回归结果"]', complete: true };
+      } });
+      try {
+        const route = { provider: 'custom-provider', model: 'model-a' };
+        const offer = s.finish(route);
+        assert.ok(offer);
+        const result = await s.engine.start('session-a', 'peer-a', offer);
+        assert.equal(result.status, 'ok');
+        assert.deepEqual(generated, [route]);
+      } finally { await s.engine.dispose(); }
+    });
+  }
+});
+
+test('active engine keeps invalid daily limits fail closed', async () => {
+  for (const dailyLimit of [0, 21]) {
+    const s = await setup({ config: () => ({ dailyLimit }) });
+    assert.equal(s.finish(), undefined, `dailyLimit=${dailyLimit}`);
+    assert.equal(s.calls(), 0, `dailyLimit=${dailyLimit}`);
+    await s.engine.dispose();
+  }
+});
+
+test('unreadable engine configuration still prevents dispatch', async () => {
+  const s = await setup({ config: () => { throw Error('unavailable'); } });
+  assert.equal(s.finish(), undefined);
+  assert.equal(s.calls(), 0);
+  await s.engine.dispose();
+});
+
 test('engine inherits the exact provider and model from each completed assistant turn', async () => {
   const generated = [];
   const s = await setup({
-    config: () => ({ enabled: true, provider: 'deepseek-official', model: 'deepseek-flash', dailyLimit: 20 }),
+    config: () => ({ dailyLimit: 20 }),
     generate: async options => {
       generated.push({ provider: options.provider, model: options.model });
       return { text: '["继续检查回归结果"]', complete: true };
@@ -191,11 +231,11 @@ test('foreign composer, wrong end sequence, peer, revision and liveness check ca
   }
 });
 
-test('volatile DSH configuration values are read through their public getters', async () => {
-  const s = await setup({ config: () => ({
-    enabled: { get: () => true }, provider: { get: () => 'test' }, model: { get: () => 'small' }, dailyLimit: { get: () => 20 },
-  }) });
+test('volatile daily limits are read through their public getter', async () => {
+  const s = await setup({ config: () => ({ dailyLimit: { get: () => 1 } }) });
   const offer = s.finish();
   assert.equal((await s.engine.start('session-a', 'peer-a', offer)).status, 'ok');
+  assert.equal((await s.engine.start('session-a', 'peer-a', s.finish())).status, 'skipped');
+  assert.equal(s.calls(), 1);
   await s.engine.dispose();
 });

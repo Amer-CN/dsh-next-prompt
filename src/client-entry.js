@@ -1,31 +1,3 @@
-const SETTINGS_LOCALE = 'nextPromptSettings';
-const SETTINGS_DICTIONARIES = {
-  en: {
-    summary: 'Choose whether to request next-message suggestions after a completed turn.',
-    enabledLabel: 'Enable next-prompt suggestions',
-    enabledDescription: 'When enabled, eligible completed turns may send an additional model request and incur provider charges.',
-    loading: 'Loading the Host configuration…',
-    unavailable: 'This configuration is not available in the current profile.',
-    readOnly: 'This profile does not allow changing this setting.',
-    saving: 'Saving…',
-    saved: 'Saved.',
-    saveUnconfirmed: 'The save result could not be confirmed. Check the setting before retrying.',
-    saveFailed: 'The setting could not be saved. No change was applied.',
-  },
-  zh: {
-    summary: '设置是否在一轮对话完成后请求下一句建议。',
-    enabledLabel: '开启下一句建议',
-    enabledDescription: '开启后，符合条件的已完成回合可能会额外发送模型请求并产生服务费用。',
-    loading: '正在读取宿主配置…',
-    unavailable: '当前 profile 未提供此配置。',
-    readOnly: '当前 profile 不允许修改此设置。',
-    saving: '正在保存…',
-    saved: '已保存。',
-    saveUnconfirmed: '无法确认保存结果。请先检查当前设置，再决定是否重试。',
-    saveFailed: '设置保存失败，未应用更改。',
-  },
-};
-
 function installNextPromptClient(ctx, React) {
   const h = React.createElement;
   const remote = ctx.remote;
@@ -222,13 +194,4 @@ function installNextPromptClient(ctx, React) {
     }, PromptOverlay));
     return async () => { await unmount(); };
   }, 'next-prompt.client');
-
-  ctx.effect(() => {
-    const disposeLocale = ctx.locale.register(SETTINGS_LOCALE, SETTINGS_DICTIONARIES);
-    const translate = ctx.locale.bind(SETTINGS_LOCALE);
-    ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
-      name: 'plugins.row.config', key: `${PACKAGE}#next-prompt`,
-    }, createSettingsPanel(React, translate)));
-    return () => { disposeLocale?.(); };
-  }, 'next-prompt.settings');
 }

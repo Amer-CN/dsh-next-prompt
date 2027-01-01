@@ -19,6 +19,7 @@ test('built Client module is a lazy DSH factory with the public namespace and no
   assert.doesNotMatch(source, /\[sessionId, inputActions, composerId, turnBlocked\]/);
   assert.doesNotMatch(source, /window\.addEventListener\(['"]keydown/);
   assert.doesNotMatch(source, /document\.addEventListener\(['"]keydown/);
+  assert.doesNotMatch(source, /plugins\.row\.config|nextPromptSettings|enabledLabel/);
 });
 
 test('Client artifact is syntactically valid as a module-loader script', async () => {
@@ -64,13 +65,8 @@ test('Client overlay calls hook props during render, not from effect callbacks',
   let component;
   let configRegistration;
   let registrationKey;
-  let settingsLocale;
   const ctx = {
     remote: { $mount: async () => async () => {} },
-    locale: {
-      register(namespace, dictionaries) { settingsLocale = { namespace, dictionaries }; return () => {}; },
-      bind() { return key => key; },
-    },
     slots: {
       inject(name, factory) {
         const occupant = factory();
@@ -87,15 +83,8 @@ test('Client overlay calls hook props during render, not from effect callbacks',
   client.apply(ctx);
   await Promise.all(effects);
   assert.equal(typeof component, 'function');
-  assert.equal(typeof configRegistration, 'function');
-  assert.equal(registrationKey, '@amer994/dsh-next-prompt#next-prompt');
-  assert.equal(settingsLocale.namespace, 'nextPromptSettings');
-  assert.equal(settingsLocale.dictionaries.zh.enabledLabel, '开启下一句建议');
-  assert.equal(settingsLocale.dictionaries.zh.saved, '已保存。');
-  assert.match(settingsLocale.dictionaries.zh.saveUnconfirmed, /无法确认/);
-  assert.equal(settingsLocale.dictionaries.en.enabledLabel, 'Enable next-prompt suggestions');
-  assert.equal(settingsLocale.dictionaries.en.saved, 'Saved.');
-  assert.match(settingsLocale.dictionaries.en.saveUnconfirmed, /could not be confirmed/);
+  assert.equal(configRegistration, undefined);
+  assert.equal(registrationKey, undefined);
   rendering = true;
   component({
     sessionId: 'session-a',

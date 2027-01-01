@@ -1,6 +1,6 @@
 {
   "name": "@amer994/dsh-next-prompt",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "下一句建议：空输入框的安全后续草稿，Tab 填入但不发送。",
   "type": "module",
   "license": "MIT",
@@ -34,7 +34,7 @@
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["locale", "@deepseek-ai/dsh-api-gateway", "@deepseek-ai/dsh-client-ui-conversation"]
+      "inject": ["@deepseek-ai/dsh-api-gateway", "@deepseek-ai/dsh-client-ui-conversation"]
     }
   }
 }

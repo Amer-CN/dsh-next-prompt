@@ -10,12 +10,13 @@ const publicName = '@amer994/dsh-next-prompt';
 test('the scoped npm package and Cordis install patch resolve one public host name', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.name, publicName);
-  assert.equal(pkg.version, '0.1.6');
+  assert.equal(pkg.version, '0.1.7');
   assert.notEqual(pkg.private, true);
   assert.equal(pkg.publishConfig.access, 'public');
-  assert.ok(pkg.dsh.client.inject.includes('locale'));
+  assert.deepEqual(pkg.dsh.client.inject, ['@deepseek-ai/dsh-api-gateway', '@deepseek-ai/dsh-client-ui-conversation']);
   const target = read(pkg.dsh.bundle.patch).match(/^\s+name:\s*['"]?([^'"\s]+)['"]?\s*$/m);
   assert.equal(target?.[1], publicName);
+  assert.doesNotMatch(read(pkg.dsh.bundle.patch), /enabled\s*:/);
   assert.equal(hostContribution.package, publicName);
   assert.ok(hostContribution.invocations.every(item => item.id.startsWith(`${publicName}#nextPrompt/`)));
   assert.match(read('client.js'), new RegExp(`id: ["']${publicName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`));
@@ -56,6 +57,7 @@ test('the shipped Client loads and mounts the same public Typert descriptors as 
   const hostIds = hostContribution.invocations.map(item => item.id);
   assert.deepEqual(Array.from(mounted.descriptors, item => item.id), hostIds);
   assert.ok(hostIds.length > 0 && hostIds.every(id => id.startsWith(`${publicName}#nextPrompt/`)));
+  assert.doesNotMatch(read('client.js'), /plugins\.row\.config|nextPromptSettings/);
 });
 
 test('shipped runtime and builder contain no development-only package namespace', () => {

@@ -96,10 +96,11 @@ test('host route guard refuses malformed routes before even preparing a call', a
   assert.equal(called, 0);
 });
 
-test('volatile Host config fields expose their live values through one safe reader', async () => {
+test('Host config ignores the retired enabled flag and exposes only the daily limit', async () => {
   assert.ok(host, 'Host adapter not implemented');
   const config = { enabled: { get: () => true }, provider: { get: () => 'deepseek-official' }, model: { get: () => 'deepseek-flash' }, dailyLimit: { get: () => 7 } };
-  assert.deepEqual(host.readConfig(config), { enabled: true, dailyLimit: 7 });
+  assert.deepEqual(host.readConfig(config), { dailyLimit: 7 });
+  assert.deepEqual(host.readConfig({ enabled: false }), { dailyLimit: 20 });
 });
 
 test('host dependency anchor falls back to the Desktop Host installation argument', async () => {

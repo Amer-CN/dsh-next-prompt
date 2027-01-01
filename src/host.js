@@ -10,10 +10,7 @@ const configValue = (value, fallback) => {
   try { return typeof value?.get === 'function' ? value.get() : value ?? fallback; } catch { return fallback; }
 };
 export function readConfig(config) {
-  return {
-    enabled: configValue(config?.enabled, false),
-    dailyLimit: configValue(config?.dailyLimit, 20),
-  };
+  return { dailyLimit: configValue(config?.dailyLimit, 20) };
 }
 
 export function createBudgetDomainSpec(budgetSchema) {
@@ -63,7 +60,6 @@ export function createGenerator(llm) {
 /** Create the Host face with identities supplied by the installed DSH runtime. */
 export function createHostPlugin({ TypertRemoteService, Schema, z, gate }) {
   const Config = Schema.object({
-    enabled: Schema.boolean().default(false).volatile().description('开启下一句建议（会产生额外模型请求）'),
     dailyLimit: Schema.number().step(1).min(1).max(20).default(20).volatile().description('每日额外调用上限（UTC）；使用刚完成回合的模型'),
   });
   return { Config, inject: ['typert', 'sessions', 'llm', 'storageDomain'],
@@ -110,7 +106,7 @@ export function createHostPlugin({ TypertRemoteService, Schema, z, gate }) {
           if (!detach) { queue.close(); return; }
           bindings.add(binding);
           streams.add(queue);
-          queue.send({ type: 'ready', enabled: readConfig(config).enabled === true });
+          queue.send({ type: 'ready' });
           try { yield* queue.iterate(); } finally { queue.close(); }
         }
         async start(request, signal) {

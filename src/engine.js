@@ -7,10 +7,6 @@ const prefix = (text, cap) => Array.from(text).slice(0, cap).join('');
 const integral = n => Number.isSafeInteger(n) && n >= 0;
 const routeName = value => typeof value === 'string' && value.trim().length > 0;
 const START_MS = 1000, TIMEOUT_MS = 5000, DISPLAY_MS = 30_000;
-const valueOf = (value, fallback) => {
-  try { return typeof value?.get === 'function' ? value.get() : value ?? fallback; } catch { return fallback; }
-};
-
 export async function createEngine({ core, store, generate, config, now = Date.now,
   monotonic = () => performance.now(), gate = { permit: null }, timeoutMs = TIMEOUT_MS }) {
   const budget = await createBudget(store, now);
@@ -18,11 +14,11 @@ export async function createEngine({ core, store, generate, config, now = Date.n
   let disposed = false;
   const setTimer = (fn, ms) => { const timer = setTimeout(fn, ms); timer.unref?.(); return timer; };
   const settings = () => {
-    let c;
-    try { c = config(); } catch {}
-    const dailyLimit = valueOf(c?.dailyLimit, 20);
-    return { enabled: valueOf(c?.enabled, false) === true && integral(dailyLimit) && dailyLimit > 0 && dailyLimit <= 20,
-      dailyLimit };
+    try {
+      const value = config()?.dailyLimit;
+      const dailyLimit = typeof value?.get === 'function' ? value.get() : value ?? 20;
+      return { allowed: integral(dailyLimit) && dailyLimit > 0 && dailyLimit <= 20, dailyLimit };
+    } catch { return { allowed: false, dailyLimit: 0 }; }
   };
   const erase = permit => { permit.user = ''; permit.assistant = ''; };
   function clear(session) {
@@ -38,7 +34,7 @@ export async function createEngine({ core, store, generate, config, now = Date.n
   const currentView = (session, p) => session.views.size === 1 && session.views.has(p.view) && !p.view.signal?.aborted;
   const stillValid = (session, p) => {
     const c = settings();
-    return !disposed && c.enabled && session.permit === p && !p.controller.signal.aborted && currentView(session, p)
+    return !disposed && c.allowed && session.permit === p && !p.controller.signal.aborted && currentView(session, p)
       && (p.check?.() ?? true);
   };
   return {
@@ -70,13 +66,13 @@ export async function createEngine({ core, store, generate, config, now = Date.n
       const c = settings();
       if (event.type === 'turn/start') {
         clear(session);
-        session.round = c.enabled && session.views.size === 1 && integral(event.turn)
+        session.round = c.allowed && session.views.size === 1 && integral(event.turn)
           ? { turn: event.turn, safe: true, user: null, assistant: null, provider: null, model: null } : null;
         return;
       }
       const round = session.round;
       if (!round) return;
-      if (!c.enabled) { session.round = null; return; }
+      if (!c.allowed) { session.round = null; return; }
       if (event.type === 'user/message') {
         if (round.user !== null || event.human !== true || !core.contextSafe(event.text)) round.safe = false;
         else round.user = prefix(event.text, 240);
@@ -92,7 +88,7 @@ export async function createEngine({ core, store, generate, config, now = Date.n
         session.round = null;
         const flags = (event.completed && event.turn === round.turn ? 1 : 0) | (round.user ? 2 : 0)
           | (round.assistant ? 4 : 0) | (routeName(round.provider) && routeName(round.model) ? 8 : 0)
-          | (session.views.size === 1 ? 16 : 0) | (round.safe && c.enabled && budget.snapshot().available ? 64 : 0);
+          | (session.views.size === 1 ? 16 : 0) | (round.safe && c.allowed && budget.snapshot().available ? 64 : 0);
         if (flags !== 95) return;
         const [view] = session.views;
         const p = { nonce: randomUUID(), endSeq: event.seq, created: monotonic(), user: round.user, assistant: round.assistant,
