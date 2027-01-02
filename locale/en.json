@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Next Prompt",
-    "description": "Offers an editable next-message suggestion after a completed turn. Tab fills the draft; it never sends.",
+    "description": "Offers an editable next-message suggestion behind the existing safety gates. No daily request cap; read-only local diagnostics cover recent skip reasons. Tab fills the draft; it never sends.",
     "detail": "docs/DETAIL.md"
   }
 }

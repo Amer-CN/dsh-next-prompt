@@ -23,7 +23,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   const plugin = await import(pathToFileURL(path.join(root, 'index.js')));
   const packageManifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(packageManifest.name, '@amer994/dsh-next-prompt');
-  assert.equal(packageManifest.version, '0.1.7');
+  assert.equal(packageManifest.version, '0.1.8');
   assert.ok(packageManifest.dsh.client.inject.includes('@deepseek-ai/dsh-api-gateway'));
   const { readPluginMeta } = hostRequire('@deepseek-ai/dsh-app-boot');
   const { evaluatePluginCompatibility } = hostRequire('@deepseek-ai/dsh-app-boot');
@@ -37,8 +37,9 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   assert.equal(typeof plugin.apply, 'function');
   assert.equal(typeof plugin.Config, 'function');
   const defaults = plugin.Config({});
-  assert.equal(defaults.dailyLimit.get(), 20);
-  assert.deepEqual(Object.keys(defaults), ['dailyLimit']);
+  assert.deepEqual(Object.keys(defaults), []);
+  assert.deepEqual(Object.keys(plugin.Config.dict), []);
+  assert.equal(defaults.dailyLimit, undefined);
   assert.equal(defaults.provider, undefined);
   assert.equal(defaults.model, undefined);
 
@@ -48,7 +49,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     model: 'deepseek-flash',
     dailyLimit: 7,
   });
-  assert.equal(parsed.dailyLimit.get(), 7);
+  assert.deepEqual(Object.keys(plugin.Config.dict), []);
   assert.doesNotThrow(() => plugin.Config({ provider: 'legacy-provider', model: 'legacy-model' }));
 
   const transport = await import(pathToFileURL(path.join(root, 'src/transport.js')));
@@ -60,8 +61,6 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   const { DomainFacility } = hostRequire('@deepseek-ai/dsh-storage-domain');
   const { z } = hostRequire('zod');
   const host = await import(pathToFileURL(path.join(root, 'src/host.js')));
-  assert.deepEqual(host.readConfig(parsed), { dailyLimit: 7 });
-  assert.deepEqual(host.readConfig(plugin.Config({ enabled: false })), { dailyLimit: 20 });
   assert.equal(typeof host.createBudgetDomainSpec, 'function');
   const budgetSpec = host.createBudgetDomainSpec(z.custom(() => true));
   assert.equal(budgetSpec.name, 'next_prompt_budget');
@@ -96,7 +95,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
   const disposer = ctx.typert.register(transport.hostContribution);
   assert.ok(ctx.typert.getPackage(transport.PACKAGE, 'host'));
   assert.deepEqual(ctx.typert.local.list().map(item => item.method), [
-    'follow', 'start', 'invalidate', 'metric', 'summary',
+    'follow', 'start', 'invalidate', 'metric', 'skip', 'summary',
   ]);
   await disposer();
   assert.equal(ctx.typert.getPackage(transport.PACKAGE, 'host'), undefined);
@@ -118,7 +117,7 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     assert.equal(specifier, 'react');
     return {};
   });
-  assert.deepEqual(Array.from(client.inject), ['slots', 'remote']);
+  assert.deepEqual(Array.from(client.inject), ['slots', 'remote', 'locale']);
   assert.equal(typeof client.apply, 'function');
 
   const clientContext = new Context();
@@ -141,6 +140,12 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
       return async () => {};
     },
   });
+  clientContext.reflect.provide('locale', {
+    getSnapshot: () => ({ active: 'en' }),
+    subscribe: () => () => {},
+    register: () => () => {},
+    bind: () => key => key,
+  });
   const clientFiber = clientContext.plugin(client);
   try {
     for (let attempt = 0; attempt < 40 && clientFiber.state !== 2 && clientFiber.state !== 3; attempt += 1) {
@@ -150,12 +155,13 @@ if (!ready && process.env.NODE_TEST_CONTEXT !== undefined) {
     assert.equal(mountedContributions.length, 1);
     assert.deepEqual(registeredSlots.sort((left, right) => left.name.localeCompare(right.name)), [
       { name: 'conversation.input.overlay', key: 'next-prompt' },
+      { name: 'plugins.row.config', key: '@amer994/dsh-next-prompt#next-prompt' },
     ]);
   } finally {
     await clientFiber.dispose();
   }
 
-    console.log('runtime-test: isolated entry, Config, Typert, Client loader and actual Cordis service activation passed');
+    console.log('runtime-test: isolated entry, retired Config, Typert skip/summary, diagnostics row and overlay lifecycle passed');
   })().catch(error => {
     console.error(error);
     process.exitCode = 1;

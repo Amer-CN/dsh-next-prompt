@@ -1,3 +1,34 @@
+const DIAGNOSTICS = `${PACKAGE}.diagnostics`;
+const COUNTERS = ['dispatched', 'shown', 'accepted', 'dismissed', 'expired'];
+const REASONS = ['ineligible_turn', COMPOSER_SKIP, 'route_or_reasoning_unsupported',
+  'generation_empty_or_failed', 'concurrency_busy', 'offer_expired'];
+const diagnosticText = {
+  en: {
+    title: 'Suggestion diagnostics', window: 'Last {days} days (UTC)', refresh: 'Refresh',
+    loading: 'Loading diagnostics…', error: 'Could not load diagnostics. Try refreshing.',
+    unavailable: 'Local storage is unavailable. Counts may be incomplete or may not be saved.',
+    summaryUnavailable: 'Diagnostic storage unavailable',
+    summary: 'Last {days} days: {requests} request attempts · {shown} shown',
+    privacy: 'Local, best-effort counts only. No conversation text, suggestions, or model names are stored. Request attempts are not a billing total.',
+    dispatched: 'Model request attempts', shown: 'Shown', accepted: 'Accepted', dismissed: 'Dismissed', expired: 'Display expired',
+    skips: 'Why suggestions were skipped', ineligible_turn: 'Ineligible turn', composer_unavailable: 'Composer unavailable',
+    route_or_reasoning_unsupported: 'Model route or reasoning-off mode unavailable',
+    generation_empty_or_failed: 'Generation empty or failed', concurrency_busy: 'Another request in progress', offer_expired: 'Offer expired',
+  },
+  zh: {
+    title: '建议诊断', window: '近 {days} 天（按 UTC 日）', refresh: '刷新',
+    loading: '正在读取诊断…', error: '无法读取诊断，请刷新重试。',
+    unavailable: '本地统计存储不可用，计数可能不完整或无法保存。',
+    summaryUnavailable: '诊断存储不可用',
+    summary: '近 {days} 天：{requests} 次请求尝试 · {shown} 次展示',
+    privacy: '仅在本地尽力统计，不保存对话正文、建议或模型名称。模型请求尝试次数不等于计费次数。',
+    dispatched: '模型请求尝试', shown: '已展示', accepted: '已采纳', dismissed: '已关闭', expired: '展示过期',
+    skips: '未出建议的原因', ineligible_turn: '回合不符合条件', composer_unavailable: '输入框未就绪',
+    route_or_reasoning_unsupported: '模型路由或非思考模式不可用',
+    generation_empty_or_failed: '没有生成建议或请求失败', concurrency_busy: '已有建议请求在进行', offer_expired: '触发机会过期',
+  },
+};
+
 function installNextPromptClient(ctx, React) {
   const h = React.createElement;
   const remote = ctx.remote;
@@ -6,12 +37,69 @@ function installNextPromptClient(ctx, React) {
   const useMemo = React.useMemo;
   const useRef = React.useRef;
   const useState = React.useState;
+  const t = ctx.locale.bind(DIAGNOSTICS);
+  const subscribeLocale = fn => ctx.locale.subscribe(fn);
+  const getLocale = () => ctx.locale.getSnapshot();
   const randomId = () => globalThis.crypto?.randomUUID?.()
     ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, mark => {
       const random = Math.random() * 16 | 0;
       const value = mark === 'x' ? random : (random & 0x3 | 0x8);
       return value.toString(16);
     });
+
+  function Diagnostics({ view }) {
+    const { active } = React.useSyncExternalStore(subscribeLocale, getLocale);
+    const [request, setRequest] = useState(0);
+    const [result, setResult] = useState(null);
+    useEffect(() => {
+      let live = true;
+      void (async () => {
+        let data;
+        try {
+          const envelope = await remote?.[SERVICE]?.summary?.();
+          const value = envelope?.value;
+          if (envelope?.ok === true && value?.windowDays === 30 && typeof value.available === 'boolean'
+            && COUNTERS.every(key => nonNegative(value[key])) && REASONS.every(key => nonNegative(value.skipped?.[key]))) data = value;
+        } catch { /* Only local, translated error text is rendered. */ }
+        if (live) setResult({ request, data });
+      })();
+      return () => { live = false; };
+    }, [request]);
+
+    const current = result?.request === request ? result : null;
+    const data = current?.data;
+    const status = !current ? 'loading' : !data ? 'error' : !data.available ? 'unavailable' : null;
+    const format = new Intl.NumberFormat(active).format;
+    const secondary = 'var(--dsw-alias-label-secondary)';
+    const border = '1px solid var(--dsw-alias-border-l1)';
+    if (view === 'summary') return h('span', { role: 'status' }, status
+      ? t(status === 'unavailable' ? 'summaryUnavailable' : status)
+      : t('summary', { days: data.windowDays, requests: format(data.dispatched), shown: format(data.shown) }));
+
+    return h('section', { 'aria-label': t('title'), style: {
+      display: 'grid', gap: 12, lineHeight: 1.45, color: 'var(--dsw-alias-label-primary)',
+    } },
+    h('header', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 } },
+      h('div', null,
+        h('h2', { style: { margin: 0, fontSize: 16 } }, t('title')),
+        h('p', { style: { margin: '2px 0 0', fontSize: 13, color: secondary } }, t('window', { days: 30 }))),
+      h('button', { type: 'button', onClick: () => setRequest(previous => previous + 1), style: {
+        minHeight: 36, padding: '4px 12px', border, borderRadius: 6, font: 'inherit',
+        color: 'inherit', background: 'var(--dsw-alias-bg-layer-1)', cursor: 'pointer',
+      } }, t('refresh'))),
+    status && h('p', { role: 'status', style: { margin: 0, color: secondary } }, t(status)),
+    data && h('dl', { style: { margin: 0, display: 'grid', gap: 8,
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 8rem), 1fr))' } },
+    COUNTERS.map(key => h('div', { key, style: { padding: '8px 10px', border, borderRadius: 6 } },
+      h('dt', { style: { fontSize: 13, color: secondary } }, t(key)),
+      h('dd', { style: { margin: 0, fontSize: 18, fontWeight: 600, fontVariantNumeric: 'tabular-nums' } }, format(data[key]))))),
+    data && h('div', null,
+      h('h3', { style: { margin: '0 0 4px', fontSize: 14 } }, t('skips')),
+      h('dl', { style: { margin: 0 } }, REASONS.map(key => h('div', { key, style: {
+        display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, borderBottom: border, padding: '5px 0',
+      } }, h('dt', null, t(key)), h('dd', { style: { margin: 0, fontVariantNumeric: 'tabular-nums' } }, format(data.skipped[key])))))),
+    h('p', { style: { margin: 0, color: secondary, fontSize: 13 } }, t('privacy')));
+  }
 
   function PromptOverlay(props) {
     const { sessionId, useInput, inputActions, useAccess, useSession } = props;
@@ -110,9 +198,17 @@ function installNextPromptClient(ctx, React) {
         pendingOffer.current = frame;
         return;
       }
+      if (!canPromptRef.current) {
+        const revision = state.current?.draftRev;
+        void call('invalidate', { sessionId, composerId, nonce: frame.nonce, endSeq: frame.endSeq,
+          draftRev: nonNegative(revision) ? revision : 0 });
+        return;
+      }
       const local = adapter.current?.capture();
       if (!local || !eligibleView()) {
-        void call('invalidate', { sessionId, composerId, nonce: frame.nonce, endSeq: frame.endSeq, draftRev: local?.rev ?? 0 });
+        const revision = local?.rev ?? state.current?.draftRev;
+        void call('skip', { sessionId, composerId, nonce: frame.nonce, endSeq: frame.endSeq,
+          draftRev: nonNegative(revision) ? revision : 0, reason: COMPOSER_SKIP });
         return;
       }
       const next = { sessionId, composerId, nonce: frame.nonce, endSeq: frame.endSeq, draftRev: local.rev };
@@ -189,9 +285,20 @@ function installNextPromptClient(ctx, React) {
 
   ctx.effect(async () => {
     const unmount = await remote.$mount(contribution);
-    ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
-      name: 'conversation.input.overlay', id: 'next-prompt', order: 20,
-    }, PromptOverlay));
-    return async () => { await unmount(); };
+    let unregisterLocale;
+    try {
+      unregisterLocale = ctx.locale.register(DIAGNOSTICS, diagnosticText);
+      ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
+        name: 'conversation.input.overlay', id: 'next-prompt', order: 20,
+      }, PromptOverlay));
+      ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
+        name: 'plugins.row.config', key: `${PACKAGE}#next-prompt`,
+      }, Diagnostics));
+    } catch (error) {
+      unregisterLocale?.();
+      await unmount();
+      throw error;
+    }
+    return async () => { unregisterLocale(); await unmount(); };
   }, 'next-prompt.client');
 }

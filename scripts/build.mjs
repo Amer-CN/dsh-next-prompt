@@ -23,7 +23,7 @@ const bundle = [
   stripExports(await readFile(new URL('../src/transport.js', import.meta.url), 'utf8')),
   stripExports(await readFile(new URL('../src/composer.js', import.meta.url), 'utf8')),
   await readFile(new URL('../src/client-entry.js', import.meta.url), 'utf8'),
-  '    return { inject: [\'slots\', \'remote\'], apply(ctx) { installNextPromptClient(ctx, React); } };',
+  '    return { inject: [\'slots\', \'remote\', \'locale\'], apply(ctx) { installNextPromptClient(ctx, React); } };',
   '  },',
   '});',
 ].join('\n');

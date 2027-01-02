@@ -18,10 +18,10 @@ Offer a small, editable next-message suggestion in an empty composer. Never send
 DSH desktop and desktop browser, inherited light/dark theme, existing keyboard editor and menus.
 
 ## Capabilities and Constraints
-Tab fills the draft only, Escape dismisses, typing wins. Default off. Bounded same-provider model call only after permission and live completion. See docs/design.md for limits. No global keyboard capture or composer replacement.
+Tab fills the draft only, Escape dismisses, typing wins. Enabling the plugin activates predictions only behind the existing permission, live-completion, exact-route, reasoning-off and empty-composer gates. No daily request cap; local read-only diagnostics cover the recent 30 UTC days without saving text or identifiers. No global keyboard capture or composer replacement.
 
 ## Evidence on Hand
-Original approved product brief, installed DSH 0.4.0-rc.1 source contracts, isolated Chromium fixtures. No measured prediction accuracy or real-model smoke test.
+Approved 0.1.8 design, installed DSH 0.4.1-alpha.2 runtime contracts and isolated Chromium fixtures. No measured prediction accuracy, visible Plugin Manager page acceptance or real-model smoke test.
 
 ## Product Principles
 - Preserve user control and host behavior.

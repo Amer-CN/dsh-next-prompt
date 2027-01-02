@@ -17,9 +17,9 @@ export async function loadCore(bytes) {
     } finally { api.np_release(ptr, data.length); }
   };
   return Object.freeze({
-    eligible: (flags, age, used, limit) => [flags, age, used, limit].every(Number.isSafeInteger)
-      && Math.min(flags, age, used, limit) >= 0 && Math.max(flags, age, used, limit) <= 0xffff_ffff
-      && api.np_eligible(flags, age, used, limit) === 1,
+    eligible: (flags, age) => [flags, age].every(Number.isSafeInteger)
+      && Math.min(flags, age) >= 0 && Math.max(flags, age) <= 0xffff_ffff
+      && api.np_eligible(flags, age) === 1,
     contextSafe: text => textCheck(text, false),
     candidateSafe: text => textCheck(text, true),
   });
