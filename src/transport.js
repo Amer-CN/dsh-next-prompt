@@ -1,6 +1,7 @@
 /** Static, versioned Typert descriptors shared by the two plugin faces. */
 export const PACKAGE = '@amer994/dsh-next-prompt';
 export const SERVICE = 'nextPrompt';
+export const COMPOSER_SKIP = 'composer_unavailable';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SID = /^[a-zA-Z0-9_~:.~-]{1,160}$/;
 const nonNegative = v => Number.isSafeInteger(v) && v >= 0;
@@ -31,6 +32,7 @@ export const contribution = { package: PACKAGE, descriptors: [
   method('start', leaseFields, { cancellation: true }),
   method('invalidate', leaseFields),
   method('metric', { ...leaseFields, event: v => ['shown', 'accepted', 'dismissed', 'expired'].includes(v) }),
+  method('skip', { ...leaseFields, reason: v => v === COMPOSER_SKIP }),
   method('summary', null),
 ] };
 export const hostContribution = { package: PACKAGE, face: 'host', schemas: [],

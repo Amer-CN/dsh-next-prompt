@@ -18,6 +18,23 @@ test('wire contributions share a static namespace and reject extra fields or inv
   }
 });
 
+test('only composer_unavailable and the exact lease fields pass the skip codec', () => {
+  const descriptor = transport.contribution.descriptors.find(item => item.method === 'skip');
+  assert.ok(descriptor, 'skip is registered on nextPrompt');
+  assert.equal(descriptor.id, '@amer994/dsh-next-prompt#nextPrompt/skip');
+  assert.equal(descriptor.invocation.kind, 'direct');
+  const { parse } = descriptor.parameters[0].codec.create();
+  const valid = { ...lease, reason: 'composer_unavailable' };
+  assert.deepEqual(parse(valid), valid);
+  for (const reason of ['ineligible_turn', 'route_or_reasoning_unsupported', 'generation_empty_or_failed',
+    'concurrency_busy', 'offer_expired', 'private detail', undefined]) {
+    assert.throws(() => parse({ ...lease, reason }), TypeError);
+  }
+  assert.throws(() => parse({ ...valid, draft: 'private' }), TypeError);
+  assert.throws(() => parse({ ...valid, draftRev: -1 }), TypeError);
+  assert.throws(() => parse(lease), TypeError);
+});
+
 test('turn normalizer reads only bounded plain text and distinct live event facts', () => {
   assert.ok(transport, 'Static transport not implemented');
   const { normalizeEvent } = transport;

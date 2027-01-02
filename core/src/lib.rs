@@ -1,7 +1,7 @@
 //! Pure policy core. No DSH, filesystem, network or provider credentials.
 
-pub fn eligible(flags: u32, age_ms: u32, used: u32, limit: u32) -> bool {
-    flags == 127 && age_ms <= 1_000 && limit > 0 && limit <= 20 && used < limit
+pub fn eligible(flags: u32, age_ms: u32) -> bool {
+    flags == 127 && age_ms <= 1_000
 }
 
 pub fn safe_text(text: &str, candidate: bool) -> bool {
@@ -20,8 +20,8 @@ pub fn safe_text(text: &str, candidate: bool) -> bool {
 }
 
 #[no_mangle]
-pub extern "C" fn np_eligible(flags: u32, age_ms: u32, used: u32, limit: u32) -> u32 {
-    eligible(flags, age_ms, used, limit) as u32
+pub extern "C" fn np_eligible(flags: u32, age_ms: u32) -> u32 {
+    eligible(flags, age_ms) as u32
 }
 
 #[no_mangle]
@@ -53,15 +53,14 @@ mod tests {
 
     #[test]
     fn normal_completed_turn_is_eligible() {
-        assert!(eligible(127, 999, 19, 20));
+        assert!(eligible(127, 0));
+        assert!(eligible(127, 1_000));
     }
     #[test]
-    fn every_required_fact_and_fixed_cap_are_enforced() {
-        for bit in 0..7 { assert!(!eligible(127 ^ (1 << bit), 0, 0, 20)); }
-        assert!(!eligible(127, 1001, 0, 20));
-        assert!(!eligible(127, 0, 20, 20));
-        assert!(!eligible(127, 0, 0, 21));
-        assert!(!eligible(127, 0, 0, 0));
+    fn every_required_fact_and_lease_age_are_enforced() {
+        for bit in 0..7 { assert!(!eligible(127 ^ (1 << bit), 0)); }
+        assert!(!eligible(127, 1_001));
+        assert!(!eligible(255, 0));
     }
     #[test]
     fn ordinary_multilingual_text_is_allowed() {

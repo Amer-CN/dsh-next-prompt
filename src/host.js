@@ -1,42 +1,37 @@
 import { createEngine } from './engine.js';
-import { createFrameQueue, hostContribution, normalizeEvent, SERVICE } from './transport.js';
-import { emptyBudget, validateBudget } from './budget.js';
+import { COMPOSER_SKIP, createFrameQueue, hostContribution, normalizeEvent, SERVICE } from './transport.js';
+import { validateBudget } from './budget.js';
 import { loadCore } from './wasm.js';
 
 const number = n => Number.isSafeInteger(n) && n >= 0;
 export const routeAllowed = (provider, model) => typeof provider === 'string' && provider.trim().length > 0
   && typeof model === 'string' && model.trim().length > 0;
-const configValue = (value, fallback) => {
-  try { return typeof value?.get === 'function' ? value.get() : value ?? fallback; } catch { return fallback; }
-};
-export function readConfig(config) {
-  return {
-    enabled: configValue(config?.enabled, false),
-    dailyLimit: configValue(config?.dailyLimit, 20),
-  };
-}
-
 export function createBudgetDomainSpec(budgetSchema) {
-  return { name: 'next_prompt_budget', version: 1, layout: 'single',
+  return { name: 'next_prompt_budget', version: 1, layout: 'single', invalidRecords: 'backup-and-skip',
     tables: { usage: { valueSchema: budgetSchema } } };
 }
 
 /** Direct one-shot LLM call: independent of Agent retries, tools and session history. */
 export function createGenerator(llm) {
-  return async ({ provider, model, messages, maxTokens, signal }) => {
-    if (!routeAllowed(provider, model) || maxTokens !== 256) throw Error('Unsupported prediction route');
+  const unsupported = () => Object.assign(Error('Unsupported prediction route'), {
+    code: 'route_or_reasoning_unsupported',
+  });
+  return async ({ provider, model, messages, maxTokens, signal, onRequestStart }) => {
+    if (!routeAllowed(provider, model) || maxTokens !== 256) throw unsupported();
     signal.throwIfAborted();
     let text = '', terminal = false, complete = false, usage;
     const call = await llm.prepareCall({ provider, model, maxTokens: 256 }, signal, (controls, info) => {
       const off = info?.provider === provider && info?.id === model
         ? info.reasoning?.efforts?.find(entry => entry.id === 'off')?.id : undefined;
-      if (off === undefined) throw Error('Prediction route does not expose non-thinking mode');
+       if (off === undefined) throw unsupported();
       return { ...controls, reasoningEffort: off, maxTokens: 256 };
     });
     if (call.config.provider !== provider || call.config.model !== model || call.config.reasoningEffort !== 'off'
-      || !number(call.config.maxTokens) || call.config.maxTokens === 0 || call.config.maxTokens > 256) throw Error('Prediction route changed');
-    for await (const chunk of call.stream({ ...call.config, signal,
-      system: messages[0].content, messages: [{ role: 'user', content: [{ type: 'text', text: messages[1].content }] }] })) {
+      || !number(call.config.maxTokens) || call.config.maxTokens === 0 || call.config.maxTokens > 256) throw unsupported();
+    const stream = call.stream({ ...call.config, signal,
+      system: messages[0].content, messages: [{ role: 'user', content: [{ type: 'text', text: messages[1].content }] }] });
+    onRequestStart?.();
+    for await (const chunk of stream) {
       signal.throwIfAborted();
       if (terminal) return { complete: false, usage };
       switch (chunk.type) {
@@ -62,10 +57,7 @@ export function createGenerator(llm) {
 
 /** Create the Host face with identities supplied by the installed DSH runtime. */
 export function createHostPlugin({ TypertRemoteService, Schema, z, gate }) {
-  const Config = Schema.object({
-    enabled: Schema.boolean().default(false).volatile().description('开启下一句建议（会产生额外模型请求）'),
-    dailyLimit: Schema.number().step(1).min(1).max(20).default(20).volatile().description('每日额外调用上限（UTC）；使用刚完成回合的模型'),
-  });
+  const Config = Schema.object({});
   return { Config, inject: ['typert', 'sessions', 'llm', 'storageDomain'],
     async apply(ctx, config) {
       const lifetime = new AbortController();
@@ -74,19 +66,27 @@ export function createHostPlugin({ TypertRemoteService, Schema, z, gate }) {
       let engine;
       const core = await loadCore();
       const budgetSchema = z.custom(value => { try { validateBudget(value); return true; } catch { return false; } });
-      // DomainFacility enforces one open handle per name. Combined with the serialized engine
-      // ledger, this prevents a second plugin instance from overwriting the same reservations.
-      const domain = await ctx.storageDomain.open(createBudgetDomainSpec(budgetSchema));
+      let domain, table;
+      try {
+        domain = await ctx.storageDomain.open(createBudgetDomainSpec(budgetSchema));
+        table = domain.table('usage');
+      } catch {
+        try { await domain?.close(); } catch {}
+        domain = undefined;
+        table = undefined;
+      }
       ctx.effect(() => async () => {
         lifetime.abort();
         for (const queue of streams) queue.close();
         await engine?.dispose();
-        await domain.close();
+        await domain?.close();
       });
-      const table = domain.table('usage');
-      if (table.get('ledger') === undefined) await table.put('ledger', emptyBudget());
-      engine = await createEngine({ core, config: () => readConfig(config), gate, generate: createGenerator(ctx.llm),
-        store: { read: async () => table.get('ledger'), write: value => table.update('ledger', () => validateBudget(value)) } });
+      const store = table
+        ? { read: async () => table.get('ledger'), write: value => table.update('ledger', () => validateBudget(value)) }
+        : { read: async () => { throw Error('Diagnostics storage unavailable'); },
+          write: async () => { throw Error('Diagnostics storage unavailable'); } };
+      engine = await createEngine({ core, gate, generate: createGenerator(ctx.llm),
+        store });
       const requireOwner = instance => {
         const invocation = instance.ctx.invocation;
         if (!invocation || invocation.peer.principal.kind !== 'owner' || invocation.peer.signal.aborted
@@ -110,7 +110,7 @@ export function createHostPlugin({ TypertRemoteService, Schema, z, gate }) {
           if (!detach) { queue.close(); return; }
           bindings.add(binding);
           streams.add(queue);
-          queue.send({ type: 'ready', enabled: readConfig(config).enabled === true });
+          queue.send({ type: 'ready' });
           try { yield* queue.iterate(); } finally { queue.close(); }
         }
         async start(request, signal) {
@@ -131,9 +131,15 @@ export function createHostPlugin({ TypertRemoteService, Schema, z, gate }) {
           await engine.metric(request.sessionId, invocation.peer, request, request.event);
           return { status: 'ok' };
         }
+        skip(request) {
+          const invocation = requireOwner(this);
+          if (request?.reason !== COMPOSER_SKIP || !bindingFor(invocation, request)) return { status: 'skipped' };
+          const recorded = engine.skip(request.sessionId, invocation.peer, request, request.reason);
+          return { status: recorded ? 'ok' : 'skipped' };
+        }
         summary() {
           requireOwner(this);
-          return { ...readConfig(config), ...engine.stats() };
+          return engine.stats();
         }
       }
       new NextPrompt(ctx);
